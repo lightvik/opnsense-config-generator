@@ -520,7 +520,7 @@ wireless:
   - if:                                      # text; required
     mode: bss                                # bss | adhoc | hostap
     description:                             # text
-    cloneif:                                 # text
+    cloneif:                                 # text; required
     use_common: false                        # bool
     standard: auto                           # auto | 11a | 11b | fh | turboA | turboG | sturbo | 11na | 11ng | 11acg | 11ac
     pureg: false                             # bool
@@ -531,8 +531,8 @@ wireless:
     diversity:                               # 0 | 1
     txantenna:                               # 0 | 1 | 2
     rxantenna:                               # 0 | 1 | 2
-    regdomain:                               # text
-    regcountry:                              # text
+    regdomain:                               # apac | apac2 | apac3 | debug | etsi | etsi2 | etsi3 | fcc | fcc3 | fcc4 | gz901 | japan | korea | none | row | sr9 | taiwan | xc900m | xr9
+    regcountry:                              # wireless_countries in opnsense_reference/options.json
     reglocation:                             # indoor | outdoor | anywhere
     ssid:                                    # text
     wme: false                               # bool
@@ -547,7 +547,7 @@ wireless:
     uuid:                                    # UUID
     wep:
       enabled: false                         # bool
-      keys:                                  # text
+      keys:                                  # list: WEP key
     wpa:
       enabled: false                         # bool
       auth_algs: 1                           # 1 | 2 | 3

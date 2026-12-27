@@ -31,7 +31,6 @@ def check(document: Document) -> Iterator[Issue]:
     yield from _laggs(document)
     yield from _vlans(document)
     yield from _tunnels(document)
-    yield from _wireless(document)
     yield from _virtual_ips(document, interfaces)
 
 
@@ -172,15 +171,6 @@ def _tunnels(document: Document) -> Iterator[Issue]:
             yield vxlan.issue("vxlandev", "is required for a multicast group")
         elif remote and device:
             yield vxlan.issue("vxlandev", "only applies to a multicast group")
-
-
-def _wireless(document: Document) -> Iterator[Issue]:
-    clones = document.items("Interfaces/Wlan", "clone")
-    common = Counter(clone["if"] for clone in clones if clone.on("use_common"))
-    for clone in clones:
-        if common[clone["if"]] != 1:
-            message = f"exactly one entry for '{clone['if']}' has to set this"
-            yield clone.issue("use_common", message)
 
 
 def _virtual_ips(document: Document, interfaces: dict[str, Item]) -> Iterator[Issue]:

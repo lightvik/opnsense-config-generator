@@ -13,6 +13,7 @@ cp /conf/config.xml /tmp/before.xml
 run "$script/run_migrations.php" >/tmp/migrations 2>/tmp/stderr
 run "$script/run_validations.php" >/tmp/validations 2>>/tmp/stderr
 run /stand/changes.php /tmp/before.xml /conf/config.xml >/tmp/changes 2>>/tmp/stderr
+run /stand/wireless.php >/dev/null 2>>/tmp/stderr
 python3 /stand/services.py >/tmp/services 2>>/tmp/stderr
 
 {

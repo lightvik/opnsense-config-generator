@@ -217,6 +217,10 @@ RULES: dict[str, dict[str, Rule]] = {
     "Interfaces/Loopback": {"loopback.deviceId": Rule("device_id", required=True)},
     "Interfaces/VxLan": {"vxlan.deviceId": Rule("device_id", required=True)},
     "Interfaces/Tap": {"tap.deviceId": Rule("device_id", required=True)},
+    "Interfaces/Wlan": {
+        "clone.cloneif": Rule(required=True),
+        "clone.wep.keys": Rule(type="WepKeyField"),
+    },
     "Interfaces/Gif": {
         "gif.if": Rule("local_interface", type="LinkInterfaceField"),
         "gif.ipaddr": Rule("local_address", type="AddressField"),

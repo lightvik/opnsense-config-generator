@@ -7,7 +7,9 @@ from collections.abc import Iterator
 from ..document import Document, Item
 from ..errors import Issue
 from ..layout import PLUGINS
+from ..reference import wireless_countries
 from ..values import parse_address, parse_network
+from .wireless import COMMON
 
 # DER encoded object identifiers of certificate extensions, enough to tell whether they are present
 _KEY_USAGE = bytes.fromhex("0603551d0f")
@@ -26,6 +28,7 @@ def check(document: Document) -> Iterator[Issue]:
     yield from _own_name(document)
     yield from _dhcp_names(document)
     yield from _openvpn(document)
+    yield from _wireless(document)
     for record in document.items("Bind/Record", "records.record"):
         if not record.on("enabled"):
             yield record.issue("enabled", "os-bind ignores this field and serves the record")
@@ -83,6 +86,32 @@ def _unreachable_dns(instance: Item) -> Iterator[Issue]:
             continue
         if not any(address in network for network in networks):
             yield instance.issue("dns_servers", f"clients get no route to {server}, see push_route")
+
+
+def _wireless(document: Document) -> Iterator[Issue]:
+    """interfaces_wlan_configure() in interfaces.inc and Wlan::getConfig()."""
+    interfaces = document.items("Legacy/Interfaces", "interface")
+    started = {interface["if"] for interface in interfaces if interface.on("enable")}
+    for clone in document.items("Interfaces/Wlan", "clone"):
+        if clone["cloneif"] not in started:
+            message = f"no enabled interface uses '{clone['cloneif']}', it will not be started"
+            yield clone.issue("cloneif", message)
+        if not clone.on("use_common"):
+            for field in COMMON:
+                if clone.values.get(field):
+                    message = f"ignored, the entry of '{clone['if']}' with use_common decides"
+                    yield clone.issue(field, message)
+        elif clone["regdomain"] and clone["regcountry"]:
+            domain = wireless_countries()[clone["regcountry"]]
+            if domain != clone["regdomain"]:
+                message = f"ignored, regcountry '{clone['regcountry']}' selects '{domain}'"
+                yield clone.issue("regdomain", message)
+        for field in ("rsn_preauth", "auth_server_port2", "auth_server_shared_secret2"):
+            if clone.filled(field):
+                yield clone.issue(field, "OPNsense stores this field but never uses it")
+        if clone.on("wpa.enable") and clone["wpa.wpa_mode"] == "1":
+            message = "1 is the outdated first version of WPA, use 2 for WPA2"
+            yield clone.issue("wpa.wpa_mode", message)
 
 
 def _der(encoded: str) -> bytes:

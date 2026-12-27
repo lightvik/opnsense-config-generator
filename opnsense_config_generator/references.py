@@ -35,6 +35,7 @@ _SERIAL_PORT = re.compile(r"/dev/cua[A-Za-z0-9.]+")
 # device names that only exist when the configuration creates them
 _VIRTUAL_DEVICE = re.compile(
     r"(vlan0|qinq0|lagg|bridge|gif|gre|vxlan|lo|tap|wg|ovpn[sc]|ipsec|pppoe|pptp|l2tp|ppp)[0-9.]+"
+    r"|.+_wlan[0-9]+"
 )
 
 type Handler = Callable[["Names", FieldSpec, Item, str], str]
@@ -111,6 +112,7 @@ class Names:
         names |= {f"lo{item['deviceId']}" for item in get("Interfaces/Loopback", "loopback")}
         names |= {f"vxlan{item['deviceId']}" for item in get("Interfaces/VxLan", "vxlan")}
         names |= {f"tap{item['deviceId']}" for item in get("Interfaces/Tap", "tap")}
+        names |= {item["cloneif"] for item in get("Interfaces/Wlan", "clone")}
         names |= {item["if"] for item in get("Legacy/Ppps", "ppp")}
         names |= {f"wg{item['instance']}" for item in get("Wireguard/Server", "servers.server")}
         names |= {f"ipsec{item['reqid']}" for item in get("IPsec/Swanctl", "VTIs.VTI")}

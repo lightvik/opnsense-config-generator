@@ -184,7 +184,7 @@ interfaces:
     description: OFFICE
     ipaddr: 192.0.2.161/27
   opt5: {if: vtnet4, description: OFFICE_PORT1}
-  opt6: {if: ath0_wlan1, description: OFFICE_WIFI}
+  opt6: {if: ath0_wlan1, description: OFFICE_WIFI}             # Wi-Fi: устройство из cloneif
   opt7:
     if: vtnet5
     description: CABLE
@@ -210,6 +210,7 @@ interfaces:
     enabled: false
     if: vtnet7
     description: SPARE
+  opt15: {if: ath0_wlan2, description: GUEST_WIFI, ipaddr: 198.51.100.81/28}
 
 interface_groups:
   - ifname: Internal
@@ -242,19 +243,32 @@ bridges:
     stp: [opt5]
     description: OFFICE
 
-wireless:
+wireless:                         # каждая сеть Wi-Fi: отдельное устройство на адаптере ath0
   - if: ath0
     cloneif: ath0_wlan1
-    mode: hostap
-    use_common: true
+    mode: hostap                  # hostap: точка доступа, bss: клиент, adhoc
     ssid: example
+    use_common: true              # настройки радио отсюда действуют на весь адаптер
     standard: 11ng
     channel: 6
+    regcountry: DE
     wpa:
       enabled: true
       wpa_mode: 2                 # 1: WPA, 2: WPA2, 3: обе
       wpa_pairwise: CCMP
       passphrase: "{{ secrets.wifi_passphrase }}"
+  - if: ath0
+    cloneif: ath0_wlan2
+    mode: hostap
+    ssid: example guest
+    wpa:                          # вход по имени и паролю через RADIUS
+      enabled: true
+      wpa_mode: 2
+      wpa_pairwise: CCMP
+      wpa_key_mgmt: WPA-EAP
+      ieee8021x: true
+    auth_server_addr: 192.0.2.10
+    auth_server_shared_secret: "{{ secrets.radius_secret }}"
 
 ppps:
   - type: pppoe

@@ -8,7 +8,19 @@ from collections.abc import Callable, Iterator
 
 from ..document import Document
 from ..errors import Issue
-from . import advice, constraints, dhcp, dns, firewall, interfaces, routing, services, system, vpn
+from . import (
+    advice,
+    constraints,
+    dhcp,
+    dns,
+    firewall,
+    interfaces,
+    routing,
+    services,
+    system,
+    vpn,
+    wireless,
+)
 
 type Check = Callable[[Document], Iterator[Issue]]
 
@@ -16,6 +28,7 @@ CHECKS: tuple[Check, ...] = (
     constraints.check,
     system.check,
     interfaces.check,
+    wireless.check,
     routing.check,
     firewall.check,
     dns.check,

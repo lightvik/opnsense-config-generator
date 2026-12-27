@@ -11,7 +11,7 @@ import json
 import re
 from collections.abc import Callable
 
-from .reference import FieldSpec, option_list, option_map, port_names
+from .reference import FieldSpec, option_list, option_map, port_names, wireless_countries
 from .values import (
     is_address_range,
     is_domain,
@@ -47,6 +47,7 @@ _ALWAYS_LISTS = {
     "Firewall.AliasContentField": "\n",
     "Auth.ApiKeyField": "\n",
     "Auth.StoreB64Field": "\n",
+    "WepKeyField": "\n",
     "Kea.KeaPoolsField": "\n",
     "Interfaces.Dhcp4SendOptionsField": "\n",
     "Interfaces.Dhcp6SendOptionsField": "\n",
@@ -78,6 +79,10 @@ def options(spec: FieldSpec) -> tuple[str, ...]:
             return option_list("ha_sync_items")
         if action == "system list locales":
             return option_list("locales")
+        if action == "interface wlan regdomain domain":
+            return option_list("wireless_domains")
+        if action == "interface wlan regdomain country":
+            return tuple(wireless_countries())
     if spec.options:
         return tuple(spec.options)
     if spec.type == "Auth.PrivField":
@@ -392,6 +397,14 @@ def _pem(spec: FieldSpec, text: str) -> str:
     return "".join(text.split())
 
 
+def _wep_key(spec: FieldSpec, text: str) -> str:
+    if not re.fullmatch(
+        r"0[xX]([0-9a-fA-F]{10}|[0-9a-fA-F]{26})|(?!0[xX])([ -~]{5}|[ -~]{13})", text
+    ):
+        raise ValueError("a WEP key has 5 or 13 characters, or 0x and 10 or 26 hexadecimal digits")
+    return text
+
+
 def _encoded_text(spec: FieldSpec, text: str) -> str:
     return base64.b64encode(text.encode()).decode()
 
@@ -570,6 +583,7 @@ _CHECKERS: dict[str, Checker] = {
     "Base64Field": _base64,
     "Base64TextField": _encoded_text,
     "PemField": _pem,
+    "WepKeyField": _wep_key,
     "Auth.StoreB64Field": _ssh_key,
     "Auth.ApiKeyField": _api_key,
     "Auth.UsernameField": _user_name,

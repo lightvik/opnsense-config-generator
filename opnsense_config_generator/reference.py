@@ -215,5 +215,13 @@ def port_names() -> dict[str, int]:
     return dict(values)
 
 
+@cache
+def wireless_countries() -> dict[str, str]:
+    """Country code -> regulatory domain."""
+    values = _options()["wireless_countries"]
+    assert isinstance(values, dict)
+    return dict(values)
+
+
 def reference_version() -> str:
     return (_reference() / "VERSION").read_text().strip()

@@ -28,6 +28,16 @@ def enabled(path: str) -> bool:
     return ElementTree.parse("/conf/config.xml").findtext(path) == "1"
 
 
+def wireless(program: str, *arguments: str) -> None:
+    """Without the adapter the program stops right after it has read its file."""
+    done = subprocess.run((program, *arguments), capture_output=True, text=True, check=False)
+    lines = (done.stdout + done.stderr).splitlines()
+    problems = [line for line in lines if "Line " in line or "configuration" in line]
+    problems = [line for line in problems if "DEPRECATED" not in line]
+    if problems:
+        print(f"{arguments[-1]}: {'; '.join(problems)}")
+
+
 template = Template("/")
 template.set_config(Config("/conf/config.xml").get())
 for module in template.list_modules():
@@ -44,3 +54,8 @@ if enabled("OPNsense/unboundplus/general/enabled"):
     command("unbound-checkconf", "/tmp/unbound.conf")
 if enabled("OPNsense/dnscrypt-proxy/general/enabled"):
     tomllib.loads(Path("/usr/local/etc/dnscrypt-proxy/dnscrypt-proxy.toml").read_text())
+for file in Path("/var/etc").glob("hostapd_*.conf"):
+    file.write_text(file.read_text().replace("driver=bsd", "driver=nl80211"))
+    wireless("hostapd", str(file))
+for file in Path("/var/etc").glob("wpa_supplicant_*.conf"):
+    wireless("wpa_supplicant", "-i", "none", "-c", str(file))

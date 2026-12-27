@@ -97,9 +97,9 @@ ruff check . && ruff format --check . && mypy opnsense_config_generator scripts 
   XML: элемент существует, значение `OptionField` допустимо, обязательные поля заполнены, версия и
   UUID на месте. Через неё проходят все примеры из `docs`.
 - `tests/opnsense` это образ Docker, в котором примеры проходят через штатные `run_migrations.php` и
-  `run_validations.php` OPNsense, а результаты её шаблонов через `named-checkconf` и
-  `unbound-checkconf`. Команды указаны в начале `tests/opnsense/Dockerfile`. Туда же можно подать
-  свой `config.xml`.
+  `run_validations.php` OPNsense, а созданные ею настройки служб через `named-checkconf`,
+  `unbound-checkconf`, `hostapd` и `wpa_supplicant`. Команды указаны в начале
+  `tests/opnsense/Dockerfile`. Туда же можно подать свой `config.xml`.
 
 OPNsense запускает валидацию только при сохранении из веб-интерфейса. На готовой системе её можно
 выполнить вручную:
@@ -120,7 +120,8 @@ OPNsense запускает валидацию только при сохран�
 1. Исправьте `OPNSENSE_VERSION` в `opnsense_config_generator/version.py`.
 2. Запустите `python scripts/sync_opnsense_reference.py`. Он скачивает модели `opnsense/core` и
    нужных плагинов, `config.xml.sample` и собирает `options.json`: порты, протоколы, права, имена
-   системных учётных записей FreeBSD и другие списки, которые OPNsense получает во время работы.
+   системных учётных записей FreeBSD, страны Wi-Fi и другие списки, которые OPNsense получает во время
+   работы.
 3. Просмотрите `git diff opnsense_reference`. Обратите внимание на изменившиеся `<mount>` и
    `<version>`, исчезнувшие поля и новые типы. Затем посмотрите в исходниках изменения
    `Migrations/*.php` и файлов `*.php` рядом с моделями.

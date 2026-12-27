@@ -28,6 +28,7 @@ _IDENTIFYING = (
     "bridgeif",
     "gifif",
     "greif",
+    "cloneif",
     "domainname",
     "descr",
     "description",

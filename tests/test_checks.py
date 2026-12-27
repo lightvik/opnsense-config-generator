@@ -91,6 +91,56 @@ INTERFACES = [
     ),
 ]
 
+WLAN = "wireless: [{if: ath0, cloneif: ath0_wlan1, use_common: true, ssid: x, %s}]"
+WPA = WLAN % "mode: %s, wpa: {enabled: true, wpa_mode: 2, %s}"
+WIRELESS = [
+    (WLAN % "mode: hostap", ""),
+    (WLAN % "use_common: false", "wireless[0].use_common: exactly one entry for 'ath0'"),
+    (WLAN % "cloneif: ath0", "wireless[0].cloneif: 'ath0' has to look like 'ath0_wlan1'"),
+    (WLAN % "cloneif: ath1_wlan1", "wireless[0].cloneif: 'ath1_wlan1' has to look like"),
+    (WLAN % "if: iwlwifi0, cloneif: iwlwifi0_wlan12", ""),
+    (WLAN % "if: iwlwifi0, cloneif: iwlwifi0_wlan123", "wireless[0].cloneif: 'iwlwifi0_wlan123'"),
+    (
+        WLAN % "}, {if: ath0, cloneif: ath0_wlan1",
+        "wireless[1].cloneif: 'ath0_wlan1' is used by two entries",
+    ),
+    (
+        "interfaces: {opt1: {if: ath0}}\n" + WLAN % "mode: hostap",
+        "interfaces.opt1.if: 'ath0' is only the adapter",
+    ),
+    ("interfaces: {opt1: {if: ath0_wlan1}}\n" + WLAN % "mode: hostap", ""),
+    ("interfaces: {opt1: {if: ath0_wlan2}}", "interfaces.opt1.if: device 'ath0_wlan2' is not def"),
+    (WLAN % "ssid: ''", ""),
+    (WLAN % "mode: hostap, ssid: ''", "wireless[0].ssid: is required"),
+    (WLAN % f"ssid: {'я' * 16}", ""),
+    (WLAN % f"ssid: {'я' * 16}x", "wireless[0].ssid: must not be longer than 32 bytes"),
+    (WLAN % "ssid: 0xCafe", "wireless[0].ssid: ifconfig gives '0x' at the start a special"),
+    (WLAN % "ssid: '1:net'", "wireless[0].ssid: ifconfig gives '1:' at the start a special"),
+    (WLAN % "regcountry: KZ, regdomain: etsi", ""),
+    (WLAN % "regcountry: XX", "wireless[0].regcountry: 'XX' is not"),
+    (WLAN % "regdomain: abc", "wireless[0].regdomain: 'abc' is not"),
+    (WLAN % "wep: {enabled: true}", "wireless[0].wep.keys: is required"),
+    (WLAN % "wep: {enabled: true, keys: [abcde, 0x0102030405]}", ""),
+    (WLAN % "wep: {keys: [abcd]}", "wireless[0].wep.keys: a WEP key has 5 or 13"),
+    (WLAN % "wep: {enabled: true, keys: [a1234, b1234, c1234, d1234, e1234]}", "at most four"),
+    (WPA % ("adhoc", "passphrase: 12345678"), "wireless[0].wpa.enabled: is not applied in the"),
+    (WPA % ("hostap", ""), "wireless[0].wpa.passphrase: has to have 8 to 63"),
+    (WPA % ("bss", "passphrase: 1234567"), "wireless[0].wpa.passphrase: has to have 8 to 63"),
+    (WPA % ("hostap", f"passphrase: {'a' * 64}"), "wireless[0].wpa.passphrase: has to have 8 to"),
+    (WPA % ("bss", "passphrase: 12345678"), ""),
+    (WPA % ("hostap", "wpa_key_mgmt: WPA-EAP"), "wireless[0].wpa.ieee8021x: is required"),
+    (
+        WPA % ("hostap", "wpa_key_mgmt: WPA-EAP, ieee8021x: true"),
+        "wireless[0].auth_server_addr: is required",
+    ),
+    (WPA % ("bss", "wpa_key_mgmt: WPA-EAP"), "wireless[0].wpa.identity: is required for PEAP"),
+    (WPA % ("bss", "wpa_key_mgmt: WPA-EAP, identity: a, passphrase: b"), ""),
+    (
+        WPA % ("bss", "wpa_key_mgmt: WPA-EAP, wpa_eap_method: TLS, identity: a"),
+        "wireless[0].wpa.wpa_eap_cltcertref: is required for TLS",
+    ),
+]
+
 VIP = "virtualip: [{interface: lan, mode: carp, address: 192.0.2.60/26, vhid: 1, password: x%s}]"
 VIRTUAL_IPS = [
     (VIP % "", ""),
@@ -362,6 +412,7 @@ SERVICES = [
 CASES = [
     *SYSTEM,
     *INTERFACES,
+    *WIRELESS,
     *VIRTUAL_IPS,
     *ROUTING,
     *FIREWALL,
@@ -412,6 +463,17 @@ hasync: {pfsyncinterface: opt1, synchronizetoip: 198.51.100.2, username: root, p
             "ntpd: {servers: [192.0.2.5]}\nchrony: {enabled: true}",
             "chrony.enabled: ntpd is enabled as well",
         ),
+        (WLAN % "mode: hostap", "wireless[0].cloneif: no enabled interface uses 'ath0_wlan1'"),
+        (
+            WLAN % "}, {if: ath0, cloneif: ath0_wlan2, channel: 6",
+            "wireless[1].channel: ignored, the entry of 'ath0' with use_common decides",
+        ),
+        (
+            WLAN % "regdomain: fcc, regcountry: DE",
+            "wireless[0].regdomain: ignored, regcountry 'DE' selects 'etsi'",
+        ),
+        (WLAN % "rsn_preauth: true", "wireless[0].rsn_preauth: OPNsense stores this field but"),
+        (WLAN % "wpa: {enabled: true, passphrase: 12345678}", "wireless[0].wpa.wpa_mode: 1 is"),
     ],
 )
 def test_settings_without_effect(extra: str, message: str) -> None:

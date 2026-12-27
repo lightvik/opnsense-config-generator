@@ -65,6 +65,7 @@ SYSTEM_FILES = {
     "protocols": RAW + "/src/stable/{release}/lib/libc/net/protocols",
     "master.passwd": RAW + "/src/stable/{release}/etc/master.passwd",
     "group": RAW + "/src/stable/{release}/etc/group",
+    "regdomain.xml": RAW + "/src/stable/{release}/lib/lib80211/regdomain.xml",
     "UIDs": RAW + "/ports/{tag}/UIDs",
     "GIDs": RAW + "/ports/{tag}/GIDs",
 }
@@ -243,6 +244,21 @@ def timezones(tab: bytes) -> list[str]:
     return sorted([*tab_column(tab, 2), *(f"Etc/{name}" for name in names)])
 
 
+def wireless_countries(table: bytes) -> dict[str, str]:
+    """Country code -> regulatory domain, as in scripts/interfaces/list_regdomain.py of OPNsense."""
+    result = {}
+    for country in etree.fromstring(table).iterfind("country-codes/country"):
+        domain = country.find("rd")
+        assert domain is not None
+        result[str(country.get("id"))] = str(domain.get("ref"))
+    return dict(sorted(result.items()))
+
+
+def wireless_domains(table: bytes) -> list[str]:
+    domains = etree.fromstring(table).iterfind("regulatory-domains/rd")
+    return sorted(str(domain.get("id")) for domain in domains)
+
+
 def dhcp_options(table: bytes, with_unassigned: bool) -> list[str]:
     """Same selection as scripts/{dnsmasq,kea}/*_dhcp_options.py in OPNsense."""
     skipped = {"pad", "end"}
@@ -274,6 +290,8 @@ def build_options(core: Files, plugins: Files, system: Files) -> dict[str, objec
         "system_groups": accounts(system["group"], system["GIDs"]),
         "system_users": accounts(system["master.passwd"], system["UIDs"]),
         "timezones": timezones(core[TIMEZONES]),
+        "wireless_countries": wireless_countries(system["regdomain.xml"]),
+        "wireless_domains": wireless_domains(system["regdomain.xml"]),
     }
     empty = [name for name, value in options.items() if not value]
     if empty:

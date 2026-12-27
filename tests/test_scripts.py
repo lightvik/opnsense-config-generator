@@ -88,6 +88,16 @@ def test_account_names() -> None:
     assert sync.accounts(passwd) == ["operator"]
 
 
+def test_wireless_regulations() -> None:
+    table = b"""<regulatory-data>
+<regulatory-domains><rd id="none"/><rd id="etsi"/></regulatory-domains>
+<country-codes><country id="KZ"><rd ref="none"/></country>
+<country id="DE"><rd ref="etsi"/></country></country-codes>
+</regulatory-data>"""
+    assert sync.wireless_countries(table) == {"DE": "etsi", "KZ": "none"}
+    assert sync.wireless_domains(table) == ["etsi", "none"]
+
+
 def test_dhcp_options() -> None:
     table = b"Tag,Name\n0,Pad\n6,Domain Server\n224-226,Unassigned\n255,End\n"
     assert sync.dhcp_options(table, with_unassigned=True) == ["6", "224", "225", "226"]

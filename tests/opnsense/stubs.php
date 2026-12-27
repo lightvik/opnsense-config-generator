@@ -78,6 +78,10 @@ namespace OPNsense\Core {
                         $devices[$name] = $devices['vtnet0'];
                     }
                     return json_encode($devices);
+                case 'interface wlan regdomain country':
+                case 'interface wlan regdomain domain':
+                    $script = '/usr/local/opnsense/scripts/interfaces/list_regdomain.py';
+                    return shell_exec("python3 $script " . basename(strtr($event, ' ', '/')));
                 case 'interface list wlan-adapters':
                     $list = ['ath0'];
                     break;

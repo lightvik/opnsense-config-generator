@@ -31,6 +31,7 @@ _KINDS = {
     "EmailField": "email address",
     "Base64Field": "Base64",
     "PemField": "PEM",
+    "WepKeyField": "WEP key",
     "UuidField": "UUID",
     "PasswordField": "password or its hash",
     "PluginListField": "package name",
@@ -152,6 +153,8 @@ def _choices(spec: FieldSpec) -> str:
         return " | ".join(("address/prefix", *spec.options))
     if "list dhcp_options" in spec.text("ConfigdPopulateAct"):
         return "DHCP option number"
+    if spec.text("ConfigdPopulateAct") == "interface wlan regdomain country":
+        return "wireless_countries in opnsense_reference/options.json"
     if spec.type in _FILES:
         return f"{_FILES[spec.type]} in opnsense_reference/options.json"
     return " | ".join(choice or '""' for choice in options(spec))
