@@ -1,1637 +1,792 @@
-{# =============================================================================
-   opnsense-config-generator — docs/full_config.yaml.j2
-   Документированный полный шаблон конфигурации OPNsense.
-   Содержит все поддерживаемые секции с описанием каждого параметра.
+{#- Все разделы, которые умеет opnsense-config-generator, на одной вымышленной системе.
 
-   Это справочный файл. Рабочий шаблон для редактирования — config.yaml.j2
-   в корне проекта. Минимальная конфигурация — docs/minimal_config.yaml.j2.
+    sh docs/make-secrets.sh                    # один раз, создаёт secrets.yaml
+    opnsense-config-generator render --template docs/full_config.yaml.j2 --output build/config.xml
 
-   JINJA2 ВОЗМОЖНОСТИ
-   ------------------
-   • env — словарь переменных окружения:
-         hostname: {{ env.MY_HOSTNAME }}
-         hostname: {{ env.get('MY_HOSTNAME', 'fw01') }}
-   • load_yaml('path.yaml') — загрузить внешний YAML (для secrets и т.д.):
-         {% set secrets = load_yaml('/etc/opnsense-secrets.yaml') %}
-         password: {{ secrets.admin_password }}
-   • Полный синтаксис Jinja2: условия ({% if %} / {% endif %}),
-     циклы ({% for %} / {% endfor %}), фильтры ({{ val | default('x') }}).
+    Это справочник, а не заготовка: начинать удобнее с docs/minimal_config.yaml.j2, пара с CARP
+    лежит в docs/examples/carp-pair. Полный список ключей, типов и значений по умолчанию:
+    docs/reference.md или «opnsense-config-generator schema <раздел>».
 
-   СТРУКТУРА ФАЙЛА
-   ---------------
-   • Обязательные поля — без комментария.
-   • Опциональные поля — закомментированы с примерами и пояснениями.
-   • Значения по умолчанию показаны в комментарии после поля.
-   ============================================================================= #}
+    В шаблоне доступны env (переменные окружения) и load_yaml('файл.yaml'). Обращение к
+    несуществующей переменной или ключу даёт ошибку, а не пустую строку.
+    Адреса из RFC 5737 и RFC 3849, номера AS из RFC 5398. #}
+{%- set secrets = load_yaml(env.get('SECRETS_FILE', 'secrets.yaml')) %}
 
-# ==============================================================================
-# SYSTEM
-# ==============================================================================
+# ==================================================================================== система
 system:
-  hostname: OPNsense                # имя хоста (без домена)
-  domain: internal                  # домен
+  hostname: fw
+  domain: example.com
+  timezone: Etc/UTC
+  language: en_US
+  dnsallowoverride: false         # не брать адреса DNS у провайдера
+  dns_servers:                    # строка с адресом или пара address/gateway
+    - 127.0.0.1
+    - {address: 192.0.2.53}
+    - {address: 203.0.113.9, gateway: WAN_GW}
+  optimization: normal            # normal | high-latency | aggressive | conservative
+  maximumtableentries: 1000000
+  gw_switch_default: true         # менять шлюз по умолчанию, когда основной недоступен
+  disablenatreflection: true
+  # disableconsolemenu: false     # меню на консоли БЕЗ ввода пароля, сразу с правами root
+  primaryconsole: video
+  secondaryconsole: serial
+  serialspeed: 115200
+  sudo_allow_wheel: 1             # 1: sudo с паролем, 2: без пароля
+  autologout: 30                  # минуты бездействия в консоли
 
-  # DNS-серверы (добавляются в /etc/resolv.conf и forwarding unbound)
-  dnsserver:
-    - 8.8.8.8
-    - 8.8.4.4
-
-  # Разрешить провайдеру переопределять DNS через DHCP (1 = да)
-  # dnsallowoverride: true
-
-  timezone: Etc/UTC                 # TZ-database name (Europe/Moscow, UTC, …)
-
-  # NTP-серверы системного уровня (строка через пробел, или список строк).
-  # Используется system ntp, а не ntpd-секция (см. ниже). Обычно не нужно.
-  # timeservers: "0.opnsense.pool.ntp.org 1.opnsense.pool.ntp.org"
-
-  # Оптимизация pf: normal | high-latency | aggressive | conservative
-  # optimization: normal
-
-  # -----------------------------------------------------------------------
-  # WEB GUI
-  # -----------------------------------------------------------------------
   webgui:
-    protocol: https                 # http | https
-    # port: ""                      # пустая строка = 443/80 по умолчанию
-    # interfaces: ""                # пустая строка = все интерфейсы
-    # authmode: ""                  # метод аутентификации (Local Database / LDAP / RADIUS)
-    # session_timeout: null         # таймаут сессии в минутах (null = по умолчанию)
-    # nohttpreferercheck: false     # отключить проверку HTTP Referer
-    # nodnsrebindcheck: false       # отключить защиту от DNS Rebind атак (если роутер недоступен по hostname — включить true)
-    # loginautocomplete: false      # разрешить автозаполнение формы входа
-    # ssl_certref: ""               # refid сертификата из секции certs
-    # compression: false            # включить gzip-сжатие HTTP
-    # ssl-ciphers: ""               # список разрешённых TLS-шифров (двоеточие-разделённые)
-    # ssl-hsts: false               # включить HTTP Strict Transport Security
-    # disablehttpredirect: false    # отключить автоматический редирект HTTP → HTTPS
-    # httpaccesslog: false          # включить access-log веб-сервера
-    # noroot: false                 # запретить вход под root через WebGUI
-    # althostnames: ""              # альтернативные имена хоста (пробел-разделённые) для DNS rebind whitelist
-    # quietlogin: false             # не показывать баннер при входе
+    protocol: https
+    port: 8443
+    ssl_certref: Web GUI          # описание сертификата из раздела certs
+    ssl_hsts: true
+    interfaces: [lan]
+    althostnames: [fw-mgmt.example.com]
+    session_timeout: 60
+    enable_password_policy_constraints: true
+    password_policy_length: 12
+    password_policy_complexity: true
 
-  # -----------------------------------------------------------------------
-  # SSH
-  # -----------------------------------------------------------------------
   ssh:
-    enabled: false                  # true = включить SSH-демон
-    group: admins                   # группа, которой разрешён SSH-доступ
-    # permitrootlogin: false        # разрешить root login по SSH
-    # passwordauth: true            # разрешить аутентификацию по паролю
-    # port: ""                      # порт SSH (пусто = 22)
-    # interfaces: ""                # интерфейсы для прослушивания (пусто = все)
-    # kex: []                       # алгоритмы обмена ключами (список)
-    # ciphers: []                   # алгоритмы шифрования (список)
-    # macs: []                      # алгоритмы MAC (список)
-    # keysig: []                    # типы подписей для ключей (список)
-    # keys: ""                      # авторизованные публичные ключи
-    # rekeylimit: ""                # лимит rekey (напр. "1G 1h")
+    enabled: true
+    port: 22
+    interfaces: [lan]
+    permitrootlogin: false
+    passwordauth: false           # вход только по ключу
 
-  # -----------------------------------------------------------------------
-  # ПОЛЬЗОВАТЕЛИ
-  # Пароль указывается plaintext — в XML пишется bcrypt-хэш.
-  # Если пароль уже хэширован ($2b$...) — используется как есть.
-  # -----------------------------------------------------------------------
-  users:
-    - name: root
-      password: "opnsense"          # ЗАМЕНИТЕ на свой пароль
-      descr: System Administrator
-      scope: system                 # system | user
-      groupname: admins
-      uid: 0
-      # shell: ""                   # не указывать — OPNsense использует свой дефолт (псевдоменю консоли)
-      # expires: ""                 # дата истечения: MM/DD/YYYY или пусто
+  bogons:
+    interval: monthly             # monthly | weekly | daily
 
-    # Дополнительный пользователь:
-    # - name: alice
-    #   password: "s3cr3t"
-    #   descr: Alice
-    #   scope: user
-    #   groupname: admins
-    #   uid: 2000
-    #   shell: /bin/sh
+  firmware:
+    mirror: https://pkg.opnsense.org
+    plugins:                      # пакеты плагинов, разделы которых есть ниже
+      - os-acme-client
+      - os-bind
+      - os-chrony
+      - os-dnscrypt-proxy
+      - os-git-backup
+      - os-qemu-guest-agent
+      - os-zabbix8-agent
 
-  # -----------------------------------------------------------------------
-  # ГРУППЫ
-  # -----------------------------------------------------------------------
+  # Имена системных учётных записей FreeBSD (operator, www, bind, ...) запрещены.
+  # Для входа по SSH нужны shell и членство в группе с правом page-all.
   groups:
     - name: admins
-      description: System Administrators
-      scope: system                 # system | group
-      gid: 1999
-      members: [0]                  # список uid пользователей
-      priv: [page-all]              # привилегии (page-all = полный доступ)
+      priv: [page-all]
+      members: [root, fwadmin]
+    - name: monitoring
+      description: Только просмотр состояния
+      priv: [page-system-login-logout, page-status-interfaces, page-status-services]
+      members: [viewer]
+    - name: vpn_users
+      description: Доступ через OpenVPN
+      members: [viewer]
+  users:
+    - name: root                  # обязателен
+      password: "{{ secrets.root_password_hash }}"
+      description: System Administrator
+    - name: fwadmin               # без пароля: только SSH по ключу
+      description: Администратор
+      shell: /bin/sh
+      authorized_keys:
+        - "{{ secrets.fwadmin_ssh_key }}"
+    - name: viewer
+      password: "{{ secrets.root_password_hash }}"    # открытый пароль или готовый хеш
+      email: viewer@example.com
+      expires: 12/31/2035
 
-    # Группа только для чтения:
-    # - name: readonly
-    #   description: Read-only operators
-    #   scope: group
-    #   gid: 2000
-    #   members: [2000]
-    #   priv: [page-dashboard-all, page-status-*]
+  authservers:
+    - name: RADIUS
+      type: radius
+      host: 192.0.2.10
+      radius_auth_port: 1812
+      radius_acct_port: 1813
+      radius_secret: "{{ secrets.radius_secret }}"
+      radius_protocol: MSCHAPv2
+    - name: LDAP
+      type: ldap
+      host: ldap.example.com
+      ldap_port: 636
+      ldap_urltype: SSL - Encrypted
+      ldap_protver: 3
+      ldap_scope: subtree
+      ldap_basedn: dc=example,dc=com
+      ldap_authcn: ou=people,dc=example,dc=com
+      ldap_attr_user: uid
+      ldap_binddn: cn=fw,ou=services,dc=example,dc=com
+      ldap_bindpw: "{{ secrets.ldap_password }}"
+    - name: TOTP                  # локальный пароль и одноразовый код
+      type: totp
+      otp_length: 6
 
-  # Misc настройки (обычно менять не нужно)
-  # disablenatreflection: "yes"     # yes | no
-  # usevirtualterminal: true
-  # disableconsolemenu: false
-  # ipv6allow: true
-  # pf_share_forward: true
-  # lb_use_sticky: true
-  # rrdbackup: -1
-  # netflowbackup: -1
-  # language: ""                    # язык интерфейса (en_US, ru_RU и др.)
-  # prefer_ipv4: false              # предпочитать IPv4 перед IPv6
-  # dnslocalhost: false             # добавить localhost в DNS resolver
-  # dnssearchdomain: ""            # DNS search domain
-  # dns1gw: ""                     # привязать DNS-сервер 1 к шлюзу (имя шлюза)
-  # dns2gw: ""                     # привязать DNS-сервер 2 к шлюзу
-  # dns3gw: ""
-  # dns4gw: ""
-  # gw_switch_default: false        # автопереключение default gateway при отказе
-  # sudo_allow_wheel: false         # разрешить sudo для группы wheel
-  # sudo_allow_group: ""            # группа с доступом sudo
-  # user_allow_gen_token: false     # пользователи могут генерировать API-токены
-  # serialspeed: ""                 # скорость серийной консоли (9600, 115200 и др.)
-  # serialusb: false                # использовать USB-serial консоль
-  # primaryconsole: ""              # основная консоль: vga | serial
-  # secondaryconsole: ""            # вторичная консоль: vga | serial | ""
-  # autologout: null                # таймаут автологаута в минутах (null = без таймаута)
-  # deployment: ""                  # режим развёртывания: production | development
-  # theme: ""                       # тема интерфейса (opnsense, vicuna и др.)
+tunables:
+  - tunable: net.inet.ip.forwarding
+    value: 1
+    description: Маршрутизация IPv4
+  - tunable: vm.pmap.pti
+    value: 0
 
-# ==============================================================================
-# INTERFACES
-# Ключ = имя назначения интерфейса: wan, lan, opt1, opt2, …
-# ==============================================================================
+certs:                            # ссылки на сертификаты везде по description
+  ca:
+    - description: Example CA
+      crt: {{ secrets.ca_crt | tojson }}
+  cert:
+    - description: Web GUI
+      caref: Example CA
+      crt: {{ secrets.server_crt | tojson }}
+      prv: {{ secrets.server_key | tojson }}
+    - description: VPN server
+      caref: Example CA
+      crt: {{ secrets.server_crt | tojson }}
+      prv: {{ secrets.server_key | tojson }}
+    - description: VPN client
+      caref: Example CA
+      crt: {{ secrets.client_crt | tojson }}
+      prv: {{ secrets.client_key | tojson }}
+  settings:
+    min_protocol: TLSv1.2
+
+# ================================================================================ интерфейсы
+# Ключи wan, lan, opt1, opt2, ... задают порядок и имена, под которыми на интерфейс ссылаются
+# остальные разделы. Устройства vlan, lagg, bridge и туннели описаны ниже и назначаются через if.
 interfaces:
-  interfaces:
-    wan:
-      if: vtnet0                    # физический интерфейс (vtnet0, em0, igb0, …)
-      ipaddr: dhcp                  # dhcp | статический IP | pppoe
-      ipaddrv6: dhcp6               # dhcp6 | slaac | статический IPv6 | ""
-      blockpriv: true               # блокировать RFC1918 с WAN
-      blockbogons: true             # блокировать bogons с WAN
-      # gateway: ""                  # имя шлюза из секции gateways (напр. "GW_WAN")
-      #                             # для static IP; для DHCP не нужно
-      # mtu: ""                     # MTU, пусто = авто
-      # media: ""                   # скорость/дуплекс (autoselect, 1000baseT…)
-      # mediaopt: ""
-      # dhcphostname: ""            # имя хоста для DHCP-запроса
-      # spoofmac: ""                # подменить MAC
-      # dhcp6-ia-pd-len: 0          # длина prefix delegation (0-32)
-      # lock: false                 # заблокировать от изменений в GUI
-      # promisc: false              # promiscuous mode
-      # mss: ""                     # MSS clamping (напр. "1452")
-      # gateway_interface: false    # пометить как gateway-интерфейс
-      # dhcprejectfrom: ""          # отклонять DHCP-ответы от этих IP
-      # dhcpvlanprio: ""            # VLAN приоритет для DHCP
-      # dhcphonourmtu: false        # принимать MTU от DHCP-сервера
-      # alias-address: ""           # IP-алиас на интерфейсе
-      # alias-subnet: ""            # маска для IP-алиаса
-      # disableipv6: false          # отключить IPv6 на интерфейсе
-      # dhcp6-ifid: ""              # DHCPv6 Interface Identifier
-      # dhcp6_rapid_commit: false   # DHCPv6 Rapid Commit
-      # dhcp6prefixonly: false      # только prefix delegation (без адреса)
-      # dhcp6-ia-pd-send-hint: false  # отправлять hint для IA-PD
-      # gateway-6rd: ""             # 6rd gateway (IPv6-over-IPv4)
-      # prefix-6rd: ""              # 6rd prefix
-      # prefix-6rd-v4addr: ""       # 6rd v4 border relay address
-      # prefix-6rd-v4plen: ""       # 6rd v4 prefix length
-      # disablechecksumoffloading: false   # отключить checksum offloading
-      # disablesegmentationoffloading: false  # отключить segmentation offloading
-      # disablelargereceiveoffloading: false  # отключить large receive offloading
-      # disablevlanoffloading: false          # отключить VLAN offloading
-      # wireless:                   # настройки беспроводного интерфейса
-      #   mode: hostap              # bss | adhoc | hostap
-      #   ssid: MyNetwork
-      #   channel: "6"              # 0 = авто
-      #   authmode: wpa2psk         # wpa | wpa2psk | open
-      #   wpa_mode: wpa2
-      #   wpa_key_mgmt: WPA-PSK
-      #   wpa_pairwise: CCMP
-      #   passphrase: mysecretkey
-      #   hidessid: false           # скрыть SSID
+  wan:
+    if: vtnet0
+    description: WAN
+    ipaddr: 203.0.113.2/28
+    gateway: WAN_GW
+    ipaddrv6: 2001:db8:ffff::2/64
+    gatewayv6: WAN_GW6
+    blockpriv: true
+    blockbogons: true
+  lan:
+    if: lagg0
+    description: LAN
+    ipaddr: 192.0.2.1/26
+    ipaddrv6: 2001:db8:0:1::1/64
+  opt1:
+    if: pppoe0
+    description: BACKUP_WAN       # без пробелов
+    ipaddr: pppoe                 # шлюз BACKUP_WAN_PPPOE появится сам
+    mss: 1452
+    blockpriv: true
+    blockbogons: true
+  opt2:
+    if: vlan0.1.20
+    description: SERVERS
+    ipaddr: 192.0.2.65/26
+  opt3:
+    if: vlan0.1.30
+    description: GUEST
+    ipaddr: 192.0.2.129/27
+    mtu: 1500
+  opt4:
+    if: bridge0
+    description: OFFICE
+    ipaddr: 192.0.2.161/27
+  opt5: {if: vtnet4, description: OFFICE_PORT1}
+  opt6: {if: ath0_wlan1, description: OFFICE_WIFI}
+  opt7:
+    if: vtnet5
+    description: CABLE
+    ipaddr: dhcp
+    dhcphostname: fw
+    dhcprejectfrom: [192.168.100.1]
+    ipaddrv6: dhcp6
+    dhcp6_ia_pd_len: 8            # 64 - 8 = запросить префикс /56
+    dhcp6_ia_pd_send_hint: true
+  opt8:
+    if: vtnet6
+    description: HOME
+    ipaddr: 198.51.100.1/26
+    ipaddrv6: track6              # часть префикса, полученного на opt7
+    track6_interface: opt7
+    track6_prefix_id: 1
+  opt9: {if: gif0, description: TUNNEL6}
+  opt10: {if: gre0, description: GRE_SITE}
+  opt11: {if: wg0, description: WG_SITE}
+  opt12: {if: lo1, description: ANYCAST, ipaddr: 198.51.100.254/32}
+  opt13: {if: vxlan1, description: OVERLAY, ipaddr: 198.51.100.65/28}
+  opt14:
+    enabled: false
+    if: vtnet7
+    description: SPARE
 
-    lan:
-      if: vtnet1
-      ipaddr: 192.168.1.1
-      subnet: "24"                  # длина маски (без слэша)
-      ipaddrv6: idassoc6            # idassoc6 = использовать delegated prefix от WAN
-      subnetv6: "64"
-      track6-interface: wan         # WAN-интерфейс с prefix delegation
-      track6-prefix-id: 0
+interface_groups:
+  - ifname: Internal
+    members: [lan, opt2, opt4]
+    description: Доверенные сети
 
-    # Пример OPT-интерфейса со статическим IP:
-    # opt1:
-    #   if: vtnet2
-    #   descr: DMZ
-    #   ipaddr: 10.0.0.1
-    #   subnet: "24"
-    #   ipaddrv6: ""
+interface_settings:               # общие аппаратные настройки
+  disablechecksumoffloading: true
+  disablesegmentationoffloading: true
+  disablelargereceiveoffloading: true
+  disablevlanhwfilter: 2          # 0: включена, 1: выключена, 2: как в драйвере
+  disableipv6: false
 
-    # Пример PPPoE на WAN:
-    # wan:
-    #   if: vtnet0
-    #   ipaddr: pppoe
-    #   username: user@provider.ru
-    #   password: pppoe_password
-    #   pppoe-reset-type: ""        # "" | custom | preset
+laggs:
+  - laggif: lagg0
+    members: [vtnet1, vtnet2]
+    proto: lacp
+    lacp_fast_timeout: true
+    lagghash: [l3, l4]
 
-# ==============================================================================
-# VLANS
-# ==============================================================================
-# vlans:
-#   vlans:
-#     - if: vtnet0                  # родительский интерфейс
-#       tag: 100                    # VLAN ID (1-4094)
-#       pcp: 0                      # PCP/CoS (0-7)
-#       descr: "VLAN 100"
-#       vlanif: vtnet0.100          # имя vlan-интерфейса (опционально)
-#
-#     - if: vtnet0
-#       tag: 200
-#       pcp: 0
-#       descr: "VLAN 200"
-#       vlanif: vtnet0.200
+vlans:
+  - {vlanif: vlan0.1.20, if: lagg0, tag: 20, description: SERVERS}
+  - {vlanif: vlan0.1.30, if: lagg0, tag: 30, pcp: 1, description: GUEST}
 
-# ==============================================================================
-# BRIDGES
-# ==============================================================================
-# bridges:
-#   bridges:
-#     - bridgeif: bridge0
-#       members: [vtnet2, vtnet3]
-#       descr: "LAN bridge"
-#       stp: false                  # Spanning Tree Protocol
-#       rstp: false                 # Rapid STP
-#       maxaddr: 100                # максимум MAC-адресов в таблице
-#       timeout: 240                # таймаут записи в таблице (сек)
+bridges:
+  - bridgeif: bridge0
+    members: [opt5, opt6]
+    enablestp: true
+    proto: rstp
+    stp: [opt5]
+    description: OFFICE
 
-# ==============================================================================
-# LAGGS (Link Aggregation)
-# ==============================================================================
-# laggs:
-#   laggs:
-#     - laggif: lagg0
-#       proto: lacp                 # lacp | failover | loadbalance | roundrobin | none
-#       members: [igb0, igb1]
-#       laggport: [igb0, igb1]
-#       descr: "LACP uplink"
+wireless:
+  - if: ath0
+    cloneif: ath0_wlan1
+    mode: hostap
+    use_common: true
+    ssid: example
+    standard: 11ng
+    channel: 6
+    wpa:
+      enabled: true
+      wpa_mode: 2                 # 1: WPA, 2: WPA2, 3: обе
+      wpa_pairwise: CCMP
+      passphrase: "{{ secrets.wifi_passphrase }}"
 
-# ==============================================================================
-# GATEWAYS
-# ==============================================================================
-# gateways:
-#   gateways:
-#     - name: GW_WAN
-#       interface: wan
-#       gateway: 203.0.113.1
-#       ipprotocol: inet            # inet | inet6
-#       descr: "WAN Gateway"
-#       defaultgw: true             # установить шлюзом по умолчанию
-#       monitor_disable: false      # не мониторить доступность
-#       monitor: ""                 # IP для пинга (пусто = gateway)
-#       weight: 1                   # 1-30
-#       interval: 1                 # интервал проверки (сек)
-#       loss_interval: 2
-#       time_period: 60
-#       alert_interval: 1
-#
-#     - name: GW_WAN6
-#       interface: wan
-#       gateway: "2001:db8::1"
-#       ipprotocol: inet6
-#       descr: "WAN IPv6 Gateway"
-#       defaultgw: true
-#       # Расширенные параметры мониторинга:
-#       # fargw: false                # far gateway (не в той же подсети)
-#       # priority: null              # приоритет маршрута 0-255 (null = default)
-#       # monitor_noroute: false      # не мониторить при отсутствии маршрута
-#       # monitor_killstates: false   # сбрасывать состояния PF при падении шлюза
-#       # monitor_killstates_priority: null  # приоритет сброса состояний (0-255)
-#       # force_down: false           # принудительно пометить шлюз как down
-#       # latencylow: null            # нижний порог задержки (мс)
-#       # latencyhigh: null           # верхний порог задержки (мс)
-#       # losslow: null               # нижний порог потерь (%)
-#       # losshigh: null              # верхний порог потерь (%)
-#       # data_length: null           # размер probe-пакета (байт)
-#       # nosync: false               # исключить из HA-синхронизации
+ppps:
+  - type: pppoe
+    ptpid: 0
+    if: pppoe0
+    ports: [vtnet3]
+    username: user@isp.example
+    password: "{{ secrets.pppoe_password }}"
 
-# ==============================================================================
-# STATIC ROUTES
-# ==============================================================================
-# staticroutes:
-#   routes:
-#     - network: 10.0.0.0/8
-#       gateway: GW_WAN             # имя шлюза или IP
-#       descr: "Office network"
-#       disabled: false
-#
-#     - network: 172.16.0.0/12
-#       gateway: 192.168.1.254
-#       descr: "Partner network"
+gifs:
+  - gifif: gif0
+    local_interface: wan
+    remote_addr: 203.0.113.200
+    tunnel_local_addr: 2001:db8:fffe::2
+    tunnel_remote_addr: 2001:db8:fffe::1
+    tunnel_remote_net: 128
+gres:
+  - greif: gre0
+    local_interface: wan
+    remote_addr: 203.0.113.201
+    tunnel_local_addr: 198.51.100.242
+    tunnel_remote_addr: 198.51.100.241
+    tunnel_remote_net: 30
+loopbacks:
+  - {device_id: 1, description: Anycast}          # устройство lo1
+taps:
+  - {device_id: 1, description: Lab}              # устройство tap1
+vxlans:
+  - device_id: 1                                  # устройство vxlan1
+    vxlanid: 100
+    vxlanlocal: 192.0.2.1
+    vxlanremote: 192.0.2.40
 
-# ==============================================================================
-# ALIASES (для использования в правилах фаервола)
-# ==============================================================================
-# aliases:
-#   aliases:
-#     - name: RFC1918
-#       type: network               # host | network | port | url | urltable | geoip
-#       descr: "Private networks"
-#       content:
-#         - 10.0.0.0/8
-#         - 172.16.0.0/12
-#         - 192.168.0.0/16
-#       enabled: true
-#
-#     - name: DNS_PORTS
-#       type: port
-#       content: ["53", "853"]
-#
-#     - name: ADMIN_HOSTS
-#       type: host
-#       descr: "Management workstations"
-#       content:
-#         - 192.168.1.10
-#         - 192.168.1.11
-#
-#     - name: BLOCKLIST
-#       type: urltable
-#       descr: "External blocklist"
-#       content:
-#         - https://example.com/blocklist.txt
-#       updatefreq: 1               # частота обновления (дни)
+neighbors:
+  - {etheraddr: 00:00:5e:00:53:10, ipaddress: 192.0.2.70, description: Printer}
 
-# ==============================================================================
-# FIREWALL RULES
-# ==============================================================================
-# Инструмент генерирует новый MVC-формат: <OPNsense><Firewall><Filter><rules>
-#
-# DEPRECATED (старый формат, OPNsense ещё принимает, но больше не генерируется):
-#   <filter>
-#     <rule>
-#       <type>pass</type>
-#       <ipprotocol>inet</ipprotocol>
-#       <interface>lan</interface>
-#       <source><network>lan</network></source>
-#       <destination><any/></destination>
-#       <descr>Default allow LAN to any rule</descr>
-#     </rule>
-#   </filter>
+virtualip:
+  - {interface: wan, mode: ipalias, address: 203.0.113.3/32, description: Mail}
+  - {interface: wan, mode: proxyarp, address: 203.0.113.8/29, description: NAT 1:1}
+  - interface: lan
+    mode: carp
+    address: 192.0.2.60/26
+    vhid: 1                       # не повторяется в пределах интерфейса
+    advbase: 1
+    advskew: 0                    # на резервном узле 100
+    password: "{{ secrets.carp_password }}"
+  - {interface: lan, mode: ipalias, address: 192.0.2.61/26, vhid: 1}   # ещё адрес той же группы
+
+hasync:
+  pfsyncinterface: lan
+  pfsyncpeerip: 192.0.2.2
+  pfsyncversion: 1500             # 1500 с 26.7.4, 1400 и 1301 для узлов старых версий
+  synchronizetoip: 192.0.2.2      # только на основном узле
+  username: root
+  password: "{{ secrets.root_password }}"
+  syncitems: [aliases, categories, nat, rules, schedules, virtualip]
+
+# ============================================================================== маршрутизация
+gateways:
+  - name: WAN_GW
+    interface: wan
+    gateway: 203.0.113.1
+    defaultgw: true
+    priority: 10
+    monitor_disable: false
+    monitor: 203.0.113.1
+  - name: WAN_GW6
+    interface: wan
+    ipprotocol: inet6
+    gateway: 2001:db8:ffff::1
+    defaultgw: true
+  - name: BACKUP_WAN_PPPOE        # переопределяет автоматический шлюз интерфейса opt1
+    interface: opt1
+    priority: 100
+    monitor_disable: false
+    monitor: 198.51.100.200
+  - name: CORE
+    interface: lan
+    gateway: 192.0.2.30
+
+gateway_groups:
+  - name: FAILOVER
+    tier1: [WAN_GW]
+    tier2: [BACKUP_WAN_PPPOE]
+    trigger: downlosslatency
+    description: Основной канал, затем резервный
+
+staticroutes:
+  - {network: 198.51.100.128/27, gateway: CORE, description: Филиал}
+
+# ================================================================================== фильтр
+categories:
+  - {name: Servers, color: 1f77b4}
+  - {name: Users}
+
+aliases:
+  - {name: servers, type: host, content: [192.0.2.70, mail.example.com], categories: [Servers]}
+  - {name: internal_nets, type: network, content: [192.0.2.0/24, 2001:db8:0:1::/64]}
+  - {name: web_ports, type: port, content: [80, 443, "8000:8080"]}
+  - {name: trusted, type: networkgroup, content: [servers, internal_nets]}
+  - {name: blocklist, type: urltable, updatefreq: 1, content: ["https://example.com/blocklist.txt"]}
+  - name: api_ranges
+    type: urljson
+    content: ["https://example.com/ranges.json"]
+    path_expression: ".prefixes[].ipv4Prefix"
+  - {name: countries, type: geoip, proto: [IPv4], content: [DE, FR]}
+  - {name: printers, type: mac, content: ["00:00:5e:00:53:10"]}
+  - {name: peer_asn, type: asn, content: [64496]}
+  - {name: home_server, type: dynipv6host, interface: opt8, content: ["::10"]}
+  - {name: vpn_people, type: authgroup, content: [vpn_users]}
+  - {name: abusers, type: external, expire: 86400, description: Пополняется правилом SSH}
+
+geoip:                            # источник базы для алиасов типа geoip
+  url: https://example.com/geoip.zip
+
+schedules:
+  - name: WorkHours
+    description: Рабочее время
+    timerange:
+      - {position: [1, 2, 3, 4, 5], hour: "8:00-18:59", rangedescr: Будни}    # 1 = понедельник
+
 filter:
-  rules:
-    # Разрешить весь трафик с LAN наружу (IPv4)
-    - type: pass
-      ipprotocol: inet
+  rules:                          # порядок в файле = порядок применения
+    - description: Доступ к управлению
       interface: lan
-      descr: Default allow LAN to any rule
-      source:
-        network: lan               # lan | wan | opt1 | IP/маска | имя алиаса
-      destination:
-        any: true
+      protocol: TCP
+      source: lan                 # строка, список или {network, port, invert}
+      destination: {network: (self), port: "8443"}
+    - description: Локальные сети
+      interface: [lan, opt2, opt4]
+      ipprotocol: inet46
+      source: internal_nets
+      gateway: FAILOVER
+      categories: [Users]
+    - description: Гости в рабочее время
+      interface: opt3
+      protocol: TCP/UDP
+      source: opt3
+      destination: {network: trusted, invert: true}
+      sched: WorkHours
+      shaper1: Гости вниз
+      shaper2: Гости вверх
+    - description: Почта
+      interface: wan
+      protocol: TCP
+      destination: {network: 203.0.113.3, port: smtp}
+      statetype: synproxy
+      log: true
+    - description: SSH с защитой от перебора
+      interface: wan
+      protocol: TCP
+      destination: {network: servers, port: ssh}
+      max_src_conn_rate: 5
+      max_src_conn_rates: 60
+      overload: abusers
+    - description: Ping
+      interface: wan
+      protocol: ICMP
+      icmptype: [echoreq]
+      destination: wanip
+    - {description: OpenVPN, interface: wan, protocol: UDP, destination: {network: wanip, port: openvpn}}
+    - {description: WireGuard, interface: wan, protocol: UDP, destination: {network: wanip, port: "51820"}}
+    - {description: Синхронизация состояний, interface: lan, protocol: PFSYNC, source: 192.0.2.2}
+    - description: Запрет для списка адресов на всех интерфейсах
+      action: block               # правило без interface или с несколькими действует как floating
+      source: [abusers, blocklist]
 
-    # Разрешить весь трафик с LAN наружу (IPv6)
-    - type: pass
-      ipprotocol: inet6
-      interface: lan
-      descr: Default allow LAN IPv6 to any rule
-      source:
-        network: lan
-      destination:
-        any: true
-
-    # Пример блокирующего правила:
-    # - type: block
-    #   ipprotocol: inet
-    #   interface: lan
-    #   descr: Block social media
-    #   protocol: tcp
-    #   source:
-    #     network: lan
-    #   destination:
-    #     address: 157.240.0.0/16
-    #     port: "443"
-    #   log: true
-
-    # Пример правила с алиасом:
-    # - type: block
-    #   ipprotocol: inet
-    #   interface: lan
-    #   descr: Block RFC1918 from DMZ
-    #   source:
-    #     network: opt1
-    #   destination:
-    #     address: RFC1918          # имя алиаса
-    #   log: true
-
-    # Пример входящего правила на WAN:
-    # - type: pass
-    #   ipprotocol: inet
-    #   interface: wan
-    #   direction: in
-    #   protocol: tcp
-    #   descr: Allow HTTPS from internet
-    #   source:
-    #     any: true
-    #   destination:
-    #     address: 203.0.113.1
-    #     port: "443"
-
-    # Пример правила с диапазоном портов:
-    # - type: pass
-    #   ipprotocol: inet
-    #   interface: lan
-    #   protocol: tcp
-    #   descr: Allow passive FTP
-    #   source:
-    #     network: lan
-    #   destination:
-    #     any: true
-    #     port: "1024:65535"        # диапазон: start:end
-
-    # Расширенные параметры правил (доступны для всех правил):
-    # - type: pass
-    #   ...
-    #   # ICMP-фильтрация:
-    #   # icmptype: [echoreq, echorep]   # типы ICMPv4 (список)
-    #   # icmp6-type: [echorequest]      # типы ICMPv6 (список)
-    #   # Policy routing:
-    #   # gateway: GW_WAN               # направить трафик через конкретный шлюз
-    #   # reply-to: ""                  # reply-to интерфейс
-    #   # disablereplyto: false
-    #   # Расписание:
-    #   # sched: OfficeHours            # имя расписания из Schedule
-    #   # Traffic shaping:
-    #   # shaper1: pipe_out             # исходящий shaper pipe/queue
-    #   # shaper2: pipe_in              # входящий shaper pipe/queue
-    #   # set-prio: ""                  # установить QoS приоритет
-    #   # set-prio-low: ""
-    #   # prio: ""                      # фильтр по QoS приоритету
-    #   # TOS/DSCP:
-    #   # tos: "0x10"                   # TOS/DSCP matching
-    #   # TCP flags:
-    #   # tcpflags1: "SA"               # TCP flags mask
-    #   # tcpflags2: "SA"               # TCP flags set
-    #   # tcpflags_any: false           # совпадение при любых флагах
-    #   # Лимиты соединений:
-    #   # overload: virusprot           # таблица для adaptive connection limits
-    #   # statetimeout: "30"            # таймаут состояния (сек)
-    #   # max: "100"                    # максимум одновременных состояний
-    #   # max-src-nodes: "50"           # максимум уникальных source IP
-    #   # max-src-conn: "25"            # максимум соединений с одного IP
-    #   # max-src-states: "200"         # максимум состояний с одного IP
-    #   # max-src-conn-rate: "15"       # максимум новых соединений в сек
-    #   # max-src-conn-rates: "45"      # сглаженная скорость соединений
-    #   # Разное:
-    #   # allowopts: false              # разрешить IP options
-    #   # nosync: false                 # исключить из HA-синхронизации
-    #   # nopfsync: false               # не синхронизировать состояния
-    #   # categories: ""               # категория правила
-    #   # divert-to: ""                # перенаправление трафика (divert-to адрес)
-    #   # state-policy: ""             # политика состояний (if-bound | floating)
-
-# ==============================================================================
-# NAT
-# ==============================================================================
 nat:
-  outbound_mode: automatic          # automatic | hybrid | advanced | disabled
+  outbound_mode: hybrid           # automatic | hybrid | advanced | disabled
+  outbound_rules:
+    - description: Почта со своего адреса
+      interface: wan
+      protocol: tcp
+      source: servers
+      destination: {network: any, port: smtp}
+      target: 203.0.113.3
+    - {description: Без NAT в филиал, interface: wan, destination: 198.51.100.128/27, nonat: true}
+  port_forwards:
+    - description: Почта
+      interface: wan
+      ipprotocol: inet
+      protocol: tcp
+      destination: {network: 203.0.113.3, port: smtp}
+      target: 192.0.2.70
+      local_port: 25
+    - description: Веб-сервер
+      interface: wan
+      ipprotocol: inet
+      protocol: tcp
+      destination: {network: wanip, port: web_ports}
+      target: servers
+      local_port: web_ports
+      pass: rule                  # добавить разрешающее правило; pass: пропустить без правила
+      natreflection: purenat
+  one_to_one:
+    - {description: Сервер, interface: wan, external: 203.0.113.8/32, source: 192.0.2.71/32}
+  npt:
+    - description: Префикс провайдера
+      interface: wan
+      source: 2001:db8:0:1::/64
+      destination: 2001:db8:fffd::/64
 
-  # Правила outbound NAT (только для hybrid/advanced):
-  # outbound_rules:
-  #   - interface: wan
-  #     ipprotocol: inet            # inet | inet6
-  #     protocol: ""               # tcp | udp | tcp+udp | icmp | any | ""
-  #     source:
-  #       network: 192.168.1.0/24
-  #       invert: false             # инвертировать source
-  #     sourceport: ""             # порт источника
-  #     destination:
-  #       any: true
-  #     dstport: ""                # порт назначения
-  #     target: ""                  # пусто = IP интерфейса
-  #     natport: ""                # translated port
-  #     targetip_subnet: 0
-  #     descr: "Custom outbound NAT"
-  #     disabled: false
-  #     nonat: false                # true = исключение из NAT
-  #     staticnatport: false
-  #     poolopts: ""               # roundrobin | sticky-address | source-hash
-  #     poolopts_sourcehashkey: "" # ключ для source-hash
-  #     log: false                 # логировать совпадения
-  #     nosync: false              # исключить из HA-синхронизации
-  #     tag: ""                    # тег пакета
-  #     tagged: ""                 # фильтр по тегу
-  #     category: ""               # категория правила
+trafficshaper:
+  pipes:
+    - {description: Гости вниз, bandwidth: 50, bandwidth_metric: Mbit, mask: dst-ip}
+    - {description: Гости вверх, bandwidth: 10, bandwidth_metric: Mbit, mask: src-ip}
+    - {description: Канал, bandwidth: 500, bandwidth_metric: Mbit, scheduler: fq_codel}
+  queues:
+    - {description: Голос, pipe: Канал, weight: 90}
+    - {description: Остальное, pipe: Канал, weight: 10}
+  rules:
+    - {interface: wan, proto: udp, dst_port: 5060, target: Голос, description: SIP}
+    - {interface: wan, target: Остальное}
 
-  # Port forwarding (DNAT):
-  # port_forwards:
-  #   - interface: wan
-  #     sequence: null             # порядок правила (null = автоматически)
-  #     ipprotocol: inet           # inet | inet6 | both
-  #     protocol: tcp
-  #     source:
-  #       any: true
-  #       invert: false            # инвертировать source
-  #     destination:
-  #       address: 203.0.113.1    # внешний IP WAN
-  #       port: "8080"
-  #       invert: false            # инвертировать destination
-  #     target: 192.168.1.10      # внутренний хост
-  #     local-port: "80"
-  #     descr: HTTP redirect to web server
-  #     disabled: false
-  #     nordr: false               # отключить NAT redirect (только фильтр)
-  #     log: false                 # логировать совпадения
-  #     poolopts: ""              # roundrobin | sticky-address
-  #     tag: ""                   # тег пакета
-  #     tagged: ""                # фильтр по тегу
-  #     nosync: false             # исключить из HA
-  #     natreflection: ""         # enable | disable | purenat
-  #     pass: ""                  # добавить правило фильтра
-  #     category: ""              # категория правила
-
-  # 1:1 NAT:
-  # one_to_one:
-  #   - interface: wan
-  #     type: binat
-  #     external: 203.0.113.2       # внешний IP
-  #     source: 192.168.1.20        # внутренний IP или подсеть
-  #     descr: "Server 1:1 NAT"
-  #     disabled: false
-
-# ==============================================================================
-# DNSMASQ — DNS Forwarder + DHCP сервер (default в OPNsense 26.x)
-# ISC dhcpd удалён начиная с OPNsense 26.x; Kea DHCP — отдельный MVC-плагин.
-# ==============================================================================
-dnsmasq:
-  enable: true
-  port: "53053"                     # нестандартный порт — Unbound занимает 53
-  interface: lan                    # интерфейс для привязки (lan, opt1, …)
-
-  dhcp:
-    enable_ra: true                 # IPv6 Router Advertisements
-
-  dhcp_ranges:
-    # IPv4 пул адресов для LAN
-    - interface: lan
-      start_addr: 192.168.1.100
-      end_addr: 192.168.1.199
-
-    # IPv6 пул адресов для LAN (суффикс в пределах delegated prefix)
-    - interface: lan
-      start_addr: "::1000"
-      end_addr: "::2000"
-      constructor: lan              # получить prefix от этого интерфейса
-      ra_mode: slaac                # slaac | ra-only | ra-stateless | ra-names
-
-    # DHCP для OPT-интерфейса:
-    # - interface: opt1
-    #   start_addr: 10.0.0.100
-    #   end_addr: 10.0.0.199
-
-  # regdhcp: false                  # регистрировать DHCP-аренды в dnsmasq DNS
-  # regdhcpstatic: false            # регистрировать статические резервации
-  # strict_order: false             # опрашивать upstream DNS серверы по порядку
-  # dhcpfirst: false                # DHCP имеет приоритет над DNS при поиске хостов
-  # domain_needed: false            # не пересылать запросы без домена
-  # no_private_reverse: false       # не пересылать RFC1918 reverse-запросы
-  # no_resolv: false                # не использовать resolv.conf
-  # log_queries: false              # логировать все DNS-запросы
-  # no_hosts: false                 # не читать /etc/hosts
-  # strictbind: false               # строгая привязка к указанному интерфейсу
-  # dnssec: false                   # включить DNSSEC
-  # regdhcpdomain: ""               # домен для DHCP-записей
-  # dns_forward_max: null           # макс. одновременных DNS-запросов
-  # cache_size: null                # размер DNS-кэша (0 = отключить)
-  # local_ttl: null                 # TTL локальных записей (сек)
-  # add_mac: false                  # добавлять MAC-адрес в DNS-запросы
-
-  # Статические DNS/DHCP записи:
-  # hosts:
-  #   - host: printer               # имя хоста (без домена)
-  #     domain: home.local
-  #     ip: 192.168.1.20
-  #     descr: "Network printer"
-  #     mac: "aa:bb:cc:dd:ee:ff"    # привязка по MAC (статическая аренда DHCP)
-
-  # Перенаправление домена на другой DNS:
-  # domainoverrides:
-  #   - domain: corp.example.com
-  #     ip: 10.0.0.53
-  #     descr: "Corporate DNS"
-
-  # Кастомные DHCP-опции:
-  # dhcp_options:
-  #   - number: "6"                 # номер DHCP-опции
-  #     value: "8.8.8.8,8.8.4.4"   # значение
-  #   - tag: vlan10                 # опционально: тег DHCP
-  #     number: "3"                 # option 3 = router
-  #     value: "192.168.10.1"
-
-# ==============================================================================
-# UNBOUND DNS RESOLVER
-# ==============================================================================
+# ===================================================================================== DNS
 unbound:
-  enable: true
-  dnssec: true                      # включить DNSSEC-валидацию
-  # forwarding: false               # пересылать запросы на upstream DNS
-  # forward_tls_upstream: false     # использовать DNS-over-TLS для upstream
-  # forward_servers: []             # upstream серверы (если forwarding=true)
-  # active_interface: ""            # интерфейсы для listening (пусто = все)
-  # outgoing_interface: ""          # интерфейсы для исходящих запросов
-  # hide_identity: true
-  # hide_version: true
-  # prefetch: false                 # кэш-prefetch популярных записей
-  # prefetch_key: false
-  # dns64: false                    # DNS64 (для NAT64)
-  # log_queries: false
-  # cache_max_ttl: 86400
-  # cache_min_ttl: 0
-  # custom_options: ""              # сырые строки unbound.conf
-  # port: ""                        # порт прослушивания (пусто = 53)
-  # stats: false                    # включить сбор статистики
-  # noarecords: false               # не возвращать A-записи
-  # noreglladdr6: false             # не регистрировать link-local IPv6 адреса
-  # txtsupport: false               # поддержка TXT-записей
-  # safesearch: false               # принудительный SafeSearch
-  # local_zone_type: ""             # тип локальной зоны (typetransparent | refuse и др.)
-  # enable_wpad: false              # WPAD (Web Proxy Auto-Discovery)
-  # dnssecstripped: false           # принимать stripped DNSSEC ответы
-  # belownxdomain: false            # NXDOMAIN для поддоменов
-  # aggressivensec: false           # агрессивная NSEC-кэширование (RFC8198)
-  # serveexpired: false             # отдавать просроченные записи из кэша
-  # serveexpiredttl: null           # TTL для просроченных записей (сек)
-  # serveexpiredttlreset: false     # сбрасывать TTL при обновлении
-  # serveexpiredclienttimeout: null # таймаут клиента при обновлении кэша (мс)
-  # qnameminstrict: false           # строгая QNAME минимизация
-  # extendedstatistics: false       # расширенная статистика
-  # regdhcp: false                  # регистрировать DHCP-аренды в DNS
-  # regdhcpstatic: false            # регистрировать статические DHCP-резервации
-  # regdhcpdomain: ""               # домен для DHCP-записей
-  # msgcachesize: null              # размер message кэша (МБ)
-  # rrsetcachesize: null            # размер rrset кэша (МБ)
-  # outgoingnumtcp: null            # количество исходящих TCP-соединений
-  # incomingnumtcp: null            # количество входящих TCP-соединений
-  # privatedomain: []               # приватные домены (список)
-  # privateaddress: []              # приватные адреса (список CIDR)
-  # insecuredomain: []              # домены без DNSSEC-проверки (список)
-  # dns64prefix: ""                 # IPv6-префикс для DNS64 (напр. 64:ff9b::/96)
+  enabled: true
+  port: 53
+  active_interface: [lan, opt2, opt3, opt4]
+  dnssec: true
+  noregrecords: true              # не отвечать за своё имя адресами всех интерфейсов
+  regdhcpstatic: true             # имена из резерваций DHCP
+  safesearch_providers: [google, youtube]
+  acl_default_action: deny
+  advanced:
+    hideidentity: true
+    hideversion: true
+    prefetch: true
+    serveexpired: true
+    privatedomain: [example.com]
+  acls:
+    - {name: local, action: allow, networks: [192.0.2.0/24, "2001:db8:0:1::/64"]}
+  dots:                           # пересылка: type dot (DNS over TLS) или forward
+    - {type: forward, domain: example.com, server: 127.0.0.1, port: 53530}
+    - {type: dot, server: 203.0.113.53, port: 853, verify: dns.example.net}      # всё остальное
+  hosts:
+    - {hostname: printer, domain: example.com, server: 192.0.2.70}
+    - {domain: example.com, rr: MX, mxprio: 10, mx: mail.example.com}
+  aliases:
+    - {host: printer.example.com, hostname: scan, domain: example.com}
+  dnsbl:
+    - {description: Реклама, type: [ag], allowlists: [example.org], source_nets: [192.0.2.128/27]}
 
-  # Переопределения отдельных хостов:
-  # hosts:
-  #   - host: printer
-  #     domain: home.local
-  #     ip: 192.168.1.5
-  #     descr: "Office printer"
-  #     rr: ""                      # тип записи (A, AAAA, MX и др.)
-  #     mxprio: ""                  # приоритет MX
-  #     ttl: ""                     # TTL записи
-  #     txtdata: ""                 # TXT-данные
-  #     addptr: false               # добавить PTR-запись
-  #     alias:                      # алиасы этого хоста
-  #       - host: www
-  #         domain: home.local
-  #         descr: "Web alias"
+bind:                             # os-bind
+  enabled: true
+  disablev6: true
+  listenv4: [127.0.0.1, 192.0.2.1]
+  port: 53530
+  rndcsecret: "{{ secrets.rndc_secret }}"
+  recursion: [local]
+  forwarders: [203.0.113.53]
+  dnssecvalidation: auto
+  acls:
+    - {name: local, networks: [127.0.0.0/8, 192.0.2.0/24]}
+  domains:
+    - domainname: example.com
+      type: primary
+      serial: 2026010100          # увеличивайте при каждом изменении зоны
+      mailadmin: hostmaster.example.com
+      dnsserver: ns1.example.com
+      allowquery: [local]
+    # вторичный сервер всегда обращается к первичному на порт 53, другой порт задать нельзя
+    - {domainname: example.net, type: secondary, primaryip: [192.0.2.53], allowquery: [local]}
+    - {domainname: example.org, type: forward, forwardserver: [192.0.2.53]}
+  records:
+    - {domain: example.com, name: "@", type: NS, value: ns1.example.com.}
+    - {domain: example.com, name: ns1, type: A, value: 192.0.2.1}
+    - {domain: example.com, name: mail, type: A, value: 192.0.2.70}
+    - {domain: example.com, name: "@", type: MX, value: 10 mail.example.com.}
+  dnsbl:
+    enabled: true
+    type: [ag]
 
-  # Перенаправление домена на другой DNS:
-  # domainoverrides:
-  #   - domain: corp.example.com
-  #     ip: 10.0.0.53
-  #     descr: "Corporate DNS"
-  #   - domain: ad.local
-  #     ip: 192.168.1.250
-  #     descr: "Active Directory DNS"
-
-  # Списки доступа к DNS (ACL):
-  # acls:
-  #   - aclname: home_network
-  #     aclaction: allow            # allow | deny | refuse | allow_snoop
-  #     description: "Home LAN"
-  #     networks:
-  #       - 192.168.1.0/24
-  #       - 10.0.0.0/8
-
-  # DNS-over-TLS (upstream):
-  # dots:
-  #   - server: 1.1.1.1
-  #     port: "853"
-  #     verify: cloudflare-dns.com   # проверять сертификат по имени (пусто = любой)
-
-# ==============================================================================
-# NTP (ntpd)
-# ==============================================================================
-ntpd:
+dnscrypt_proxy:                   # os-dnscrypt-proxy
+  enabled: true
+  listen_addresses: [127.0.0.1:5353]
+  require_dnssec: true
+  serverlist: [example-doh]
   servers:
-    - address: 0.opnsense.pool.ntp.org
-      pool: true                    # пул (ispool): несколько адресов за одним именем
-      prefer: true                  # предпочитаемый источник
-    - address: 1.opnsense.pool.ntp.org
-      pool: true
-    - address: 2.opnsense.pool.ntp.org
-      pool: true
-    - address: 3.opnsense.pool.ntp.org
-      pool: true
-    # Статический NTP-сервер (не пул):
-    # - address: ntp.example.com
-    #   pool: false
-    #   prefer: false
-    #   noselect: false             # не использовать для синхронизации (только мониторинг)
-    #   iburst: false               # быстрая начальная синхронизация (iburst)
+    - {name: example-doh, stamp: "sdns://AgcAAAAAAAAACzE5Mi4wLjIuMTAwAA9kbnMuZXhhbXBsZS5jb20KL2Rucy1xdWVyeQ"}
+  forwards:
+    - {domain: example.net, dnsserver: 192.0.2.53}
+  cloaks:
+    - {name: www.example.org, destination: www.example.com}
+  whitelists:
+    - {name: example.org}
 
-  # interface: ""                   # bind только на этот интерфейс (пусто = все)
-  # orphan: 12                      # orphan stratum при отсутствии upstream
-  # maxclock: null                  # максимум одновременно используемых источников
-  # clientmode: false               # только клиент, не сервер
-  # clockstats: false               # логировать clock statistics
-  # kod: false                      # Kiss-o'-Death (ограничение flood-запросов)
-  # limited: false                  # ограничить запросы от клиентов
-  # nomodify: false                 # запретить клиентам изменять конфигурацию
-  # nopeer: false                   # запретить незапрошенные peer-запросы
-  # noserve: false                  # не обслуживать клиентов
-  # notrap: false                   # запретить trap-сообщения
-  # query: false                    # разрешить ntpq/ntpdc-запросы
-  # logpeer: false                  # логировать peer-события
-  # logsys: false                   # логировать системные события
-  # loopstats: false                # логировать статистику loop-фильтра
-  # peerstats: false                # логировать статистику peer'ов
-  # statsgraph: false               # отображать график статистики в GUI
-  # leapsec: ""                     # leap seconds файл (base64)
-  # custom_options: ""              # произвольные опции ntpd.conf
+# ==================================================================================== DHCP
+kea:
+  dhcp4:
+    enabled: true
+    interfaces: [lan, opt2]
+    valid_lifetime: 4000
+    options:
+      - {description: ntp-lan, code: 42, encoding: ipv4-address, data: 192.0.2.1}
+    subnets:
+      - subnet: 192.0.2.0/26
+        pools: [192.0.2.10-192.0.2.29]
+        options: [ntp-lan]
+        option_data:
+          routers: [192.0.2.60]
+          domain_name_servers: [192.0.2.1]
+          domain_name: example.com
+      - subnet: 192.0.2.64/26
+        option_data_autocollect: true               # шлюз, DNS и NTP берутся с интерфейса
+        pools: [192.0.2.100-192.0.2.120]
+    reservations:
+      - {subnet: 192.0.2.64/26, ip_address: 192.0.2.70, hw_address: 00:00:5e:00:53:10, hostname: printer}
+    ha:
+      enabled: true
+      this_server_name: fw1
+    ha_peers:
+      - {name: fw1, role: primary, url: "http://192.0.2.1:8001/"}
+      - {name: fw2, role: standby, url: "http://192.0.2.2:8001/"}
+  dhcp6:
+    enabled: true
+    interfaces: [lan]
+    subnets:
+      - interface: lan
+        subnet: 2001:db8:0:1::/64
+        pools: ["2001:db8:0:1::1000-2001:db8:0:1::1fff"]
+        option_data:
+          dns_servers: ["2001:db8:0:1::1"]
+    reservations:
+      - {subnet: "2001:db8:0:1::/64", ip_address: "2001:db8:0:1::20", duid: "00:03:00:01:00:00:5e:00:53:20"}
+    pd_pools:
+      - {subnet: "2001:db8:0:1::/64", prefix: "2001:db8:100::", prefix_len: 56, delegated_len: 60}
+  ctrl_agent:
+    enabled: true
 
-# ==============================================================================
-# PKI — сертификаты и центры сертификации
-# crt и prv — base64-encoded PEM (base64 -w0 < cert.pem)
-# Примечание: caref в cert ссылается на поле descr CA-записи.
-# ==============================================================================
-# certs:
-#   # Корневой CA:
-#   ca:
-#     - descr: "My Root CA"
-#       crt: "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0t..."   # base64(PEM)
-#       prv: "LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0t..."   # base64(PEM)
-#       serial: 1
-#
-#     # Промежуточный CA (caref = descr родительского CA):
-#     # - descr: "Intermediate CA"
-#     #   crt: "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0t..."
-#     #   prv: "LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0t..."
-#     #   caref: "My Root CA"
-#     #   serial: 1
-#
-#   # Серверные/клиентские сертификаты:
-#   cert:
-#     - descr: "VPN Server Cert"
-#       crt: "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0t..."
-#       prv: "LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0t..."
-#       caref: "My Root CA"           # descr CA, которым подписан (пусто = self-signed)
-#
-#     # - descr: "WebGUI Cert"
-#     #   crt: "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0t..."
-#     #   prv: "LS0tLS1CRUdJTiBQUklWQVRFIEtFWS0tLS0t..."
-#     #   caref: "My Root CA"
+dnsmasq:                          # здесь только DHCP для сети HOME, DNS отвечает Unbound
+  enabled: true
+  port: 0                         # 0: не отвечать на DNS-запросы
+  interface: [opt8]
+  dhcp:
+    authoritative: true
+    enable_ra: true
+    domain: home.example.com
+  dhcp_tags:
+    - {tag: phones}
+  dhcp_ranges:
+    - {interface: opt8, start_addr: 198.51.100.10, end_addr: 198.51.100.50, lease_time: 86400}
+    - {interface: opt8, constructor: opt8, start_addr: "::1000", end_addr: "::1fff", ra_mode: [slaac]}
+  dhcp_options:
+    - {type: match, option: 60, value: phone, set_tag: phones}
+    - {type: set, option: 6, interface: opt8, value: 198.51.100.1}
+  hosts:
+    - {host: nas, domain: home.example.com, ip: [198.51.100.5], hwaddr: ["00:00:5e:00:53:30"]}
 
-# ==============================================================================
-# WIREGUARD (MVC-плагин, //OPNsense/wireguard)
-# peers в server задаются именами клиентов — UUID резолвится автоматически.
-# ==============================================================================
-# wireguard:
-#   enabled: true
-#
-#   servers:
-#     - name: wg0
-#       privkey: "cHJpdmF0ZWtleWhlcmUxMjM0NTY3ODkwYWJjZGVmZ2g="   # base64 WG private key
-#       pubkey:  "cHVibGlja2V5aGVyZTEyMzQ1Njc4OTBhYmNkZWZnaA=="    # base64 WG public key
-#       port: "51820"
-#       tunneladdress:
-#         - "10.0.0.1/24"             # IP туннельного интерфейса сервера
-#       peers:
-#         - laptop                    # имена клиентов из секции clients ниже
-#         - phone
-#       # mtu: 1420
-#       # dns: []
-#       # disableroutes: false        # не добавлять маршруты автоматически
-#       # gateway: ""
-#       # description: "Main WireGuard server"
-#       # enabled: true
-#
-#   clients:
-#     - name: laptop
-#       pubkey: "bGFwdG9wUHViS2V5SGVyZTEyMzQ1Njc4OTBhYmM="
-#       tunneladdress:
-#         - "10.0.0.2/32"
-#       # psk: ""                     # pre-shared key (base64)
-#       # serveraddress: ""           # для road warrior: адрес сервера
-#       # serverport: "51820"
-#       # keepalive: 25               # секунды
-#       # description: ""
-#
-#     - name: phone
-#       pubkey: "cGhvbmVQdWJLZXlIZXJlMTIzNDU2Nzg5MGFiY2Q="
-#       tunneladdress:
-#         - "10.0.0.3/32"
-#       keepalive: 25
+dhcrelay:
+  destinations:
+    - {name: central, server: [192.0.2.53]}
+  relays:
+    - {enabled: true, interface: opt3, destination: central, agent_info: true}
 
-# ==============================================================================
-# OPENVPN (MVC-плагин, //OPNsense/OpenVPN)
-# ==============================================================================
-# openvpn:
-#   # Статические ключи (tls-auth / tls-crypt):
-#   # static_keys:
-#   #   - mode: crypt                 # auth | crypt
-#   #     description: "TLS key wg0"
-#   #     key: |
-#   #       -----BEGIN OpenVPN Static key V1-----
-#   #       ...
-#   #       -----END OpenVPN Static key V1-----
-#
-#   instances:
-#     - description: "Road Warrior VPN"
-#       role: server                  # server | client
-#       dev_type: tun                 # tun | tap
-#       proto: udp                    # udp | udp4 | udp6 | tcp | tcp4 | tcp6
-#       port: "1194"
-#       server: "10.8.0.0/24"        # пул адресов для клиентов
-#       # server_ipv6: ""
-#       topology: subnet              # subnet | net30 | p2p
-#       ca: "My Root CA"              # descr CA из секции certs
-#       cert: "VPN Server Cert"       # descr сертификата из секции certs
-#       # tls_key: ""                 # description StaticKey
-#       verify_client_cert: require   # require | none
-#       # remote_cert_tls: false
-#       auth: "SHA256"
-#       data_ciphers:
-#         - AES-256-GCM
-#         - AES-128-GCM
-#         - CHACHA20-POLY1305
-#       data_ciphers_fallback: "AES-256-CBC"
-#       push_route:
-#         - "192.168.1.0/24"         # маршруты, передаваемые клиентам
-#       dns_servers:
-#         - 192.168.1.1
-#       keepalive_interval: 10
-#       keepalive_timeout: 60
-#       # maxclients: 100
-#       verb: "3"
-#       # redirect_gateway: []       # "def1", "ipv6", "bypass-dhcp", …
-#       # various_flags: []          # "persist-key", "persist-tun", …
-#       # local: ""                  # bind address (пусто = все интерфейсы)
-#       # enabled: true
-#
-#     # Пример клиентского подключения:
-#     # - description: "Site-to-site client"
-#     #   role: client
-#     #   dev_type: tun
-#     #   proto: udp
-#     #   port: "1194"
-#     #   remote: "vpn.example.com"
-#     #   ca: "My Root CA"
-#     #   cert: "VPN Server Cert"
-#     #   data_ciphers:
-#     #     - AES-256-GCM
+radvd:
+  - interface: lan
+    mode: managed                 # router | unmanaged | managed | assist | stateless
+    rdnss: ["2001:db8:0:1::1"]
+    dnssl: [example.com]
 
-# ==============================================================================
-# IPSEC (MVC-плагин, //OPNsense/Swanctl)
-# Структура: connection → local/remote auth → child SA (туннели).
-# connection в local/remote/children задаётся через description соединения.
-# ==============================================================================
-# ipsec:
-#   connections:
-#     - description: "Site-to-Site VPN"
-#       version: "2"                  # "0"=IKEv1+v2 | "1"=IKEv1 | "2"=IKEv2
-#       local_addrs: "203.0.113.1"    # наш внешний IP (пусто = любой)
-#       remote_addrs: "198.51.100.1"  # IP удалённой стороны
-#       proposals: "default"          # IKE proposals (default = стандартный набор)
-#       unique: "no"                  # no | never | keep | replace
-#       mobike: true                  # MOBIKE (IKEv2 mobility)
-#       # reauth_time: 3600           # реаутентификация (сек)
-#       # rekey_time: 14400           # повторная генерация ключа (сек)
-#       # dpd_delay: 30               # Dead Peer Detection интервал (сек)
-#       # dpd_timeout: 150            # DPD таймаут (сек)
-#       # encap: false                # NAT-T (UDP encapsulation)
-#       # send_certreq: true
-#       # keyingtries: 0              # 0 = бесконечно
-#       # pools: []                   # имена пулов из секции pools
-#       # enabled: true
-#
-#   # Аутентификация нашей стороны:
-#   locals:
-#     - connection: "Site-to-Site VPN"   # description соединения выше
-#       auth: psk                        # psk | pubkey | eap-tls | eap-mschapv2
-#       id: "203.0.113.1"               # наш IKE identity
-#       # round: 0
-#       # eap_id: ""
-#       # certs: []                      # certref для pubkey/eap-tls
-#       # description: ""
-#       # enabled: true
-#
-#   # Аутентификация удалённой стороны:
-#   remotes:
-#     - connection: "Site-to-Site VPN"
-#       auth: psk
-#       id: "198.51.100.1"
-#       # round: 0
-#       # eap_id: ""
-#       # certs: []
-#       # cacerts: []
-#       # description: ""
-#       # enabled: true
-#
-#   # Child SA — туннели (ESP):
-#   children:
-#     - connection: "Site-to-Site VPN"
-#       description: "LAN-to-LAN"
-#       local_ts:
-#         - "192.168.1.0/24"         # наша подсеть
-#       remote_ts:
-#         - "10.10.0.0/24"           # удалённая подсеть
-#       esp_proposals: "default"
-#       mode: tunnel                 # tunnel | transport | pass | drop
-#       start_action: start          # none | route | start | trap
-#       close_action: none           # none | trap | start
-#       dpd_action: clear            # clear | trap | start
-#       rekey_time: 3600
-#       # policies: true
-#       # sha256_96: false
-#       # reqid: null
-#       # enabled: true
-#
-#   # IP-пулы для VPN-клиентов (Road Warrior):
-#   # pools:
-#   #   - name: "roadwarrior_pool"
-#   #     addrs: "10.20.0.0/24"
-#   #     dns:
-#   #       - 192.168.1.1
-#   #     enabled: true
+# ===================================================================================== NTP
+ntpd:                             # выключается пустым списком servers
+  servers: []
+chrony:                           # os-chrony, замена ntpd
+  enabled: true
+  ntsclient: true
+  peers: [time.example.com]
+  allowednetworks: [192.0.2.0/24]
 
-# ==============================================================================
-# SYSLOG (MVC-плагин, //OPNsense/Syslog)
-# ==============================================================================
-# syslog:
-#   general:
-#     enabled: true
-#     loglocal: true                  # писать логи в локальные файлы
-#     maxpreserve: 31                 # хранить логи за N дней
-#     # maxfilesize: null             # максимальный размер лог-файла (байт)
-#
-#   # destinations:
-#   #   - enabled: true
-#   #     transport: udp4             # udp4 | tcp4 | udp6 | tcp6 | tls4 | tls6
-#   #     hostname: syslog.example.com
-#   #     port: 514
-#   #     rfc5424: false              # true = RFC 5424 format, false = BSD syslog
-#   #     description: "Remote syslog"
-#   #     # level: []                 # фильтр по уровням: debug info notice warn err crit alert emerg
-#   #     # facility: []              # фильтр по facility (kern, user, mail, …)
-#   #     # program: []               # фильтр по имени программы
-#   #     # certificate: ""           # certref для TLS transport
-#   #
-#   #   # TLS syslog:
-#   #   - enabled: true
-#   #     transport: tls4
-#   #     hostname: syslog-tls.example.com
-#   #     port: 6514
-#   #     rfc5424: true
-#   #     certificate: "VPN Server Cert"
-#   #     description: "Secure syslog"
+# ===================================================================================== VPN
+openvpn:
+  static_keys:
+    - {description: tls-crypt, mode: crypt, key: {{ secrets.openvpn_static_key | tojson }}}
+  instances:
+    - description: Remote access
+      role: server
+      proto: udp4
+      port: 1194
+      server: 198.51.100.192/27
+      cert: VPN server
+      ca: Example CA
+      tls_key: tls-crypt
+      authmode: [RADIUS, Local Database]
+      verify_client_cert: require
+      username_as_common_name: true
+      strictusercn: 1
+      push_route: [192.0.2.64/26, 192.0.2.1/32]     # второй маршрут ведёт к серверу DNS
+      dns_servers: [192.0.2.1]
+      dns_domain: example.com
+      keepalive_interval: 10
+      keepalive_timeout: 60
+    - description: Site B
+      role: client
+      proto: udp
+      remote: ["vpn-b.example.net:1194"]
+      ca: Example CA
+      cert: VPN client
+      remote_cert_tls: true       # проверять, что на той стороне сертификат сервера
+      verify_client_cert: none
+  overwrites:
+    - {servers: [Remote access], common_name: laptop, tunnel_network: 198.51.100.200/27, push_reset: false}
 
-# ==============================================================================
-# CRON (MVC-плагин, //OPNsense/cron)
-# origin: "cron" — системные задачи; используйте "cron" для пользовательских.
-# ==============================================================================
-# cron:
-#   jobs:
-#     - origin: cron
-#       enabled: true
-#       minutes: "0"
-#       hours: "4"
-#       days: "*"
-#       months: "*"
-#       weekdays: "*"
-#       who: root
-#       command: "firmware update"
-#       description: "Daily firmware update check"
-#       # parameters: ""                # дополнительные аргументы команды
-#
-#     # Запуск в первый день каждого месяца в 03:30:
-#     # - origin: cron
-#     #   enabled: false
-#     #   minutes: "30"
-#     #   hours: "3"
-#     #   days: "1"
-#     #   months: "*"
-#     #   weekdays: "*"
-#     #   who: root
-#     #   command: "firmware changelog"
-#     #   parameters: "verbose"
-#     #   description: "Monthly changelog fetch"
-#
-#     # Запуск каждый понедельник в 02:00:
-#     # - origin: cron
-#     #   enabled: true
-#     #   minutes: "0"
-#     #   hours: "2"
-#     #   days: "*"
-#     #   months: "*"
-#     #   weekdays: "1"                 # 0=Sun, 1=Mon, …, 7=Sun
-#     #   who: root
-#     #   command: "configctl firmware run cleanuppackages"
-#     #   description: "Weekly package cleanup"
+ipsec:
+  enabled: true
+  pre_shared_keys:
+    - {ident: fw.example.com, remote_ident: gw.example.net, key: "{{ secrets.ipsec_psk }}"}
+  connections:
+    - description: Site A
+      version: 2
+      local_addrs: [203.0.113.2]
+      remote_addrs: [gw.example.net]
+      proposals: [aes256gcm16-sha512-x25519]
+      dpd_delay: 30
+  locals:
+    - {connection: Site A, auth: psk, id: fw.example.com}
+  remotes:
+    - {connection: Site A, auth: psk, id: gw.example.net}
+  children:
+    - description: Site A networks
+      connection: Site A
+      esp_proposals: [aes256gcm16-x25519]
+      start_action: trap|start
+      dpd_action: start
+      local_ts: [192.0.2.0/24]
+      remote_ts: [198.51.100.160/27]
+  charon:
+    threads: 16
 
-# ==============================================================================
-# MONIT (MVC-плагин, //OPNsense/Monit)
-# Мониторинг служб с автоматическим перезапуском и оповещением.
-# Сервисы ссылаются на тесты по имени — UUID резолвится автоматически.
-# ==============================================================================
-# monit:
-#   general:
-#     enabled: true
-#     interval: 60                      # интервал проверки (сек)
-#     startdelay: 30                    # задержка запуска monit после старта системы (сек)
-#     mailserver: "smtp.example.com"    # SMTP сервер для оповещений
-#     port: 587
-#     username: "monit@example.com"
-#     password: "secret"
-#     ssl: true
-#     sslversion: tlsv12                # auto | tlsv1 | tlsv11 | tlsv12 | tlsv13
-#     # sslverify: true                 # проверять TLS-сертификат сервера
-#     logfile: syslog facility log_daemon
-#     # statefile: ""                   # файл для хранения состояния
-#     httpd_enabled: true               # включить встроенный HTTP-интерфейс monit
-#     httpd_username: admin
-#     httpd_password: "adminpass"
-#     httpd_port: 2812
-#     httpd_allow:                      # список разрешённых IP/сетей
-#       - localhost
-#       - 192.168.1.0/24
-#     # eventqueue_path: ""             # каталог очереди событий
-#     # eventqueue_slots: null          # размер очереди (null = без ограничений)
-#     # mmonit_url: ""                  # URL M/Monit сервера
-#     # mmonit_timeout: 5
-#     # mmonit_register_credentials: true
-#
-#   # Получатели оповещений:
-#   alerts:
-#     - enabled: true
-#       recipient: "admin@example.com"
-#       noton: false                    # false = слать при событиях; true = слать при отсутствии событий
-#       events:                         # события для оповещения (пусто = все)
-#         - connection
-#         - timeout
-#         - nonexist
-#       description: "Admin alert"
-#       # format: ""                    # шаблон письма
-#       # reminder: null                # повторять оповещение каждые N проверок
-#
-#   # Тесты (условия мониторинга), на которые ссылаются сервисы:
-#   tests:
-#     - name: "CPU check"
-#       type: SystemResource            # Existence | SystemResource | ProcessResource |
-#                                       # ProcessDiskIO | Connection | NetworkInterface | …
-#       condition: "cpu > 80% for 5 cycles"
-#       action: alert                   # alert | restart | start | stop | exec | unmonitor
-#
-#     - name: "Memory check"
-#       type: SystemResource
-#       condition: "memory usage > 90%"
-#       action: alert
-#
-#     - name: "Nginx connection"
-#       type: Connection
-#       condition: "failed port 80 protocol http"
-#       action: restart
-#
-#     # - name: "Disk space"
-#     #   type: SpaceUsage
-#     #   condition: "space usage > 85%"
-#     #   action: alert
-#
-#     # - name: "Ping check"
-#     #   type: NetworkPing
-#     #   condition: "failed ping count 3 with timeout 5 seconds"
-#     #   action: alert
-#
-#   # Мониторируемые сервисы:
-#   services:
-#     - enabled: true
-#       name: "system"
-#       type: system                    # system | process | file | filesystem | host | network | custom
-#       tests:
-#         - "CPU check"
-#         - "Memory check"
-#       description: "System resource monitoring"
-#
-#     - enabled: true
-#       name: "nginx"
-#       type: process
-#       pidfile: "/var/run/nginx.pid"
-#       start: "/usr/sbin/service nginx start"
-#       stop: "/usr/sbin/service nginx stop"
-#       tests:
-#         - "Nginx connection"
-#       depends:
-#         - "system"                    # имена сервисов-зависимостей
-#       description: "Nginx web server"
-#       # match: ""                     # regexp-паттерн для поиска процесса (вместо pidfile)
-#       # timeout: 300                  # таймаут запуска/остановки (сек)
-#       # starttimeout: 30
-#       # polltime: ""                  # индивидуальный интервал проверки
-#
-#     # Мониторинг хоста:
-#     # - enabled: true
-#     #   name: "gateway"
-#     #   type: host
-#     #   address: 8.8.8.8
-#     #   tests:
-#     #     - "Ping check"
-#     #   description: "Internet connectivity check"
-#
-#     # Мониторинг файловой системы:
-#     # - enabled: true
-#     #   name: "rootfs"
-#     #   type: filesystem
-#     #   path: "/"
-#     #   tests:
-#     #     - "Disk space"
-#     #   description: "Root filesystem"
+wireguard:
+  enabled: true
+  servers:
+    - name: site-c
+      instance: 0                 # устройство wg0
+      port: 51820
+      privkey: "{{ secrets.wireguard_private_key }}"
+      tunneladdress: [198.51.100.225/28]
+      peers: [gw-c]
+      disableroutes: true
+  clients:
+    - name: gw-c
+      pubkey: "QEFCQ0RFRkdISUpLTE1OT1BRUlNUVVZXWFlaW1xdXl8="
+      psk: "{{ secrets.wireguard_shared_key }}"
+      serveraddress: gw-c.example.net
+      serverport: 51820
+      tunneladdress: [198.51.100.226/32]
+      keepalive: 25
 
-# ==============================================================================
-# TRAFFIC SHAPER (MVC-плагин, //OPNsense/TrafficShaper)
-# Иерархия: pipe → queue → rule.
-# Правила ссылаются на pipe/queue по description — UUID резолвится автоматически.
-# ==============================================================================
-# trafficshaper:
-#   # Pipes — каналы с ограничением полосы:
-#   pipes:
-#     - number: 1
-#       description: "WAN Download"
-#       bandwidth: 100
-#       bandwidth_metric: Mbit         # bit | Kbit | Mbit | Gbit
-#       mask: none                     # none | src-ip | dst-ip | src-ip6 | dst-ip6
-#       # enabled: true
-#       # queue: null                  # размер очереди (пакетов)
-#       # buckets: null                # hash-таблица для per-flow шейпинга
-#       # scheduler: ""                # "" | fifo | rr | qfq | fq_codel | fq_pie
-#       # delay: null                  # задержка (мс)
-#       # codel_enable: false
-#       # pie_enable: false
-#       # origin: ""
-#
-#     - number: 2
-#       description: "WAN Upload"
-#       bandwidth: 20
-#       bandwidth_metric: Mbit
-#       mask: none
-#
-#   # Queues — очереди внутри pipe с весами:
-#   queues:
-#     - number: 1
-#       description: "WAN High Priority"
-#       pipe: "WAN Download"           # description родительского pipe
-#       weight: 70                     # относительный вес (сумма не обязана быть 100)
-#       # enabled: true
-#       # mask: none
-#       # buckets: null
-#       # codel_enable: false
-#       # pie_enable: false
-#       # origin: ""
-#
-#     - number: 2
-#       description: "WAN Low Priority"
-#       pipe: "WAN Download"
-#       weight: 30
-#
-#   # Rules — правила назначения трафика на pipe/queue:
-#   rules:
-#     - sequence: 1
-#       interface: wan
-#       proto: tcp                     # ip | ip4 | ip6 | udp | tcp | icmp | …
-#       source: any                    # any | IP | subnet
-#       destination: any
-#       dst_port: "80,443"             # порт / список / диапазон "80:443"
-#       direction: in                  # "" | in | out
-#       target_queue: "WAN High Priority"  # description очереди (или target_pipe)
-#       description: "Prioritize web traffic"
-#       # enabled: true
-#       # source_not: false            # инвертировать источник
-#       # destination_not: false
-#       # src_port: any
-#       # interface2: ""               # второй интерфейс (для двунаправленных правил)
-#       # iplen: null                  # фильтр по размеру IP-пакета
-#       # dscp: []                     # фильтр по DSCP-меткам
-#
-#     - sequence: 100
-#       interface: wan
-#       proto: ip
-#       source: any
-#       destination: any
-#       target_pipe: "WAN Download"    # description pipe (вместо target_queue)
-#       description: "Default WAN Download shaping"
-#
-#     # - sequence: 200
-#     #   interface: wan
-#     #   proto: ip
-#     #   source: any
-#     #   destination: any
-#     #   target_pipe: "WAN Upload"
-#     #   direction: out
-#     #   description: "Default WAN Upload shaping"
+# ============================================================================== обслуживание
+syslog:
+  maxpreserve: 31
+  nologprivatenets: true
+  destinations:
+    - hostname: logs.example.com
+      transport: tls4
+      port: 6514
+      certificate: Web GUI
+      rfc5424: true
+      level: [warn, err, crit, alert, emerg]
+      description: Центральный журнал
 
-# ==============================================================================
-# RADVD — Router Advertisement Daemon (MVC-плагин, //OPNsense/radvd)
-# IPv6 Router Advertisements. Режимы:
-#   router    — полноценный IPv6 gateway (stateful DHCPv6)
-#   unmanaged — только RA без DHCPv6
-#   managed   — managed (клиенты берут адрес по DHCPv6)
-#   assist    — помощник (работает совместно с другим RA)
-#   stateless — stateless autoconfiguration (SLAAC)
-# ==============================================================================
-# radvd:
-#   entries:
-#     - interface: lan
-#       mode: stateless                # router | unmanaged | managed | assist | stateless
-#       rdnss:
-#         - "2001:db8::1"             # DNS-серверы для клиентов
-#       dnssl:
-#         - "home.local"              # суффиксы поиска DNS
-#       adv_link_mtu: 1500            # MTU для клиентов
-#       adv_valid_lifetime: 86400     # время жизни prefix (сек)
-#       adv_preferred_lifetime: 14400
-#       # enabled: true
-#       # base6_interface: ""         # источник prefix (пусто = собственный)
-#       # min_rtr_adv_interval: 200   # мин. интервал RA (сек)
-#       # max_rtr_adv_interval: 600   # макс. интервал RA (сек)
-#       # adv_default_preference: medium   # low | medium | high
-#       # adv_default_lifetime: null  # время жизни шлюза по умолчанию (сек)
-#       # adv_rdnss_lifetime: null    # время жизни RDNSS
-#       # adv_dnssl_lifetime: null    # время жизни DNSSL
-#       # adv_route_lifetime: null
-#       # adv_ra_src_address: ""      # IP-адрес источника RA
-#       # routes: []                  # дополнительные маршруты для рекламы
-#       # nat64prefix: ""             # NAT64 prefix (RFC 8781)
-#       # adv_cur_hop_limit: 64
-#       # dns: true                   # включать RDNSS/DNSSL в RA
-#       # deprecate_prefix: null      # on | off
-#       # remove_adv_on_exit: null    # on | off
-#       # remove_route: null          # on | off
-#
-#     # Managed-режим (DHCPv6):
-#     # - interface: opt1
-#     #   mode: managed
-#     #   enabled: true
-#     #   max_rtr_adv_interval: 300
-#     #   adv_default_preference: high
+cron:
+  - {minutes: 0, hours: 3, weekdays: 1, command: firmware auto-update, description: Обновление}
+  # списки блокировки загружаются только этими заданиями
+  - {minutes: 15, hours: 5, command: unbound dnsbl, description: Списки Unbound}
+  - {minutes: 20, hours: 5, command: bind dnsblcron, description: Списки BIND}
+  # без этой строки генератор сам добавит продление сертификатов acme_client на 00:00
+  - {minutes: 30, hours: 4, command: acmeclient cron-auto-renew, description: Сертификаты ACME}
 
-# ==============================================================================
-# KEA DHCP (MVC-плагин, //OPNsense/kea)
-# Современный ISC Kea DHCP. Заменяет ISC dhcpd начиная с OPNsense 24.x.
-# Резервации ссылаются на subnet по CIDR-строке — UUID резолвится автоматически.
-# ==============================================================================
-# kea:
-#   # DHCPv4:
-#   dhcp4:
-#     enabled: true
-#     interfaces:
-#       - lan                          # интерфейсы для раздачи адресов
-#     valid_lifetime: 4000             # время аренды (сек)
-#     # fwrules: true                  # автоматически создавать правила фаервола
-#
-#     subnets:
-#       - subnet: "192.168.1.0/24"
-#         pools:
-#           - "192.168.1.100-192.168.1.200"  # диапазон выдаваемых адресов
-#         option_data:
-#           routers: "192.168.1.1"
-#           domain_name_servers:
-#             - 8.8.8.8
-#             - 8.8.4.4
-#           domain_name: "home.local"
-#           # domain_search: []
-#           # ntp_servers: []
-#           # tftp_server_name: ""
-#           # boot_file_name: ""
-#         # option_data_autocollect: true   # собирать опции из настроек интерфейса
-#         # description: ""
-#
-#       # Второй subnet (DMZ):
-#       # - subnet: "10.0.0.0/24"
-#       #   pools:
-#       #     - "10.0.0.100-10.0.0.199"
-#       #   option_data:
-#       #     routers: "10.0.0.1"
-#       #     domain_name_servers: ["192.168.1.1"]
-#
-#     # Статические резервации:
-#     # reservations:
-#     #   - subnet: "192.168.1.0/24"  # CIDR родительского subnet
-#     #     hw_address: "aa:bb:cc:dd:ee:ff"
-#     #     ip_address: "192.168.1.10"
-#     #     hostname: "printer"
-#     #     description: "Office printer"
-#
-#   # DHCPv6:
-#   # dhcp6:
-#   #   enabled: true
-#   #   interfaces:
-#   #     - lan
-#   #   valid_lifetime: 4000
-#   #   subnets:
-#   #     - subnet: "2001:db8::/48"
-#   #       interface: lan
-#   #       pools:
-#   #         - "2001:db8::1000-2001:db8::2000"
-#   #       option_data:
-#   #         dns_servers: ["2001:db8::1"]
-#   #         domain_search: ["home.local"]
-#   #   reservations:
-#   #     - subnet: "2001:db8::/48"
-#   #       duid: "00:03:00:01:aa:bb:cc:dd:ee:ff"
-#   #       ip_address: "2001:db8::10"
-#   #       hostname: "nas"
-#
-#   # Kea Control Agent (REST API):
-#   # ctrl_agent:
-#   #   enabled: false
-#   #   http_host: "127.0.0.1"
-#   #   http_port: "8000"
-#
-#   # Kea Dynamic DNS (интеграция с BIND):
-#   # ddns:
-#   #   enabled: false
-#   #   server_ip: "127.0.0.1"
-#   #   server_port: "53001"
+monit:
+  enabled: true
+  mailserver: [mail.example.com]
+  tests:
+    - {name: LoadHigh, condition: loadavg (5min) is greater than 4, action: alert}
+    - {name: RootFull, condition: space usage is greater than 80%, action: alert}
+  services:
+    - {enabled: true, name: system, type: system, tests: [LoadHigh]}
+    - {enabled: true, name: rootfs, type: filesystem, path: /, tests: [RootFull]}
+  alerts:
+    - {enabled: true, recipient: admin@example.com}
 
-# ==============================================================================
-# QEMU GUEST AGENT (MVC-плагин, //OPNsense/qemu_guest_agent)
-# Агент для гипервизора QEMU/KVM. Включать только в виртуальных машинах.
-# ==============================================================================
-# qemu_guest_agent:
-#   enabled: true
-#   # log_debug: false                  # включить отладочный лог агента
-#
-#   # Отключить опасные RPC-вызовы (пусто = все разрешены):
-#   # disabled_rpcs:
-#   #   - guest-exec              # выполнение команд в гостевой системе
-#   #   - guest-exec-status
-#   #   - guest-file-open         # доступ к файловой системе
-#   #   - guest-file-read
-#   #   - guest-file-write
-#   #   - guest-file-close
-#   #   - guest-file-flush
-#   #   - guest-file-seek
-#   #   - guest-set-user-password # смена паролей
-#   #   - guest-shutdown          # выключение/перезагрузка
-#   #   - guest-suspend-disk
-#   #   - guest-suspend-hybrid
-#   #   - guest-suspend-ram
-#   #   - guest-fsfreeze-freeze   # заморозка ФС для снапшота
-#   #   - guest-fsfreeze-thaw
+netflow:
+  collect: true                   # хранить и показывать на этой системе
+  capture:
+    interfaces: [wan, lan]
+    egress_only: [wan]
+    targets: [192.0.2.70:2055]
 
-# ==============================================================================
-# ACME CLIENT (MVC-плагин, //OPNsense/AcmeClient)
-# Автоматическое получение и обновление TLS-сертификатов (Let's Encrypt и др.).
-# Структура: settings → accounts → validations → certificates → actions.
-# ==============================================================================
-# acme_client:
-#   settings:
-#     enabled: true
-#     environment: prod                 # prod | stg (stg = staging / тестовый CA)
-#     log_level: normal                 # normal | extended | debug | debug2 | debug3
-#     # auto_renewal: true              # глобальное авто-обновление
-#     # challenge_port: 43580           # порт для HTTP-01 challenge
-#     # tls_challenge_port: 43581       # порт для TLS-ALPN-01 challenge
-#     # restart_timeout: 600            # таймаут перезапуска (сек)
-#
-#   # ACME-аккаунты (регистрация у CA):
-#   accounts:
-#     - name: letsencrypt
-#       email: admin@example.com
-#       ca: letsencrypt                 # buypass | buypass_test | google | google_test |
-#                                       # letsencrypt | letsencrypt_test | sslcom | zerossl | custom
-#       # enabled: true
-#       # description: ""
-#       # custom_ca: ""                 # URL для ca: custom
-#       # eab_kid: ""                   # External Account Binding (ZeroSSL и др.)
-#       # eab_hmac: ""
-#
-#   # Методы проверки владения доменом:
-#   validations:
-#     - name: cloudflare-dns
-#       method: dns01                   # http01 | dns01 | tlsalpn01
-#       dns_service: dns_cf             # провайдер DNS (dns_cf, dns_aws, dns_gd, …)
-#       dns_sleep: 30                   # ожидание после обновления DNS (сек)
-#       dns_credentials:                # учётные данные для DNS API (зависят от провайдера)
-#         dns_cf_token: "mytoken123"    # для Cloudflare — API Token
-#       # enabled: true
-#       # description: ""
-#
-#     # HTTP-01 challenge (порт 80):
-#     # - name: http-challenge
-#     #   method: http01
-#     #   description: "HTTP validation"
-#
-#     # AWS Route53:
-#     # - name: route53-dns
-#     #   method: dns01
-#     #   dns_service: dns_aws
-#     #   dns_sleep: 30
-#     #   dns_credentials:
-#     #     dns_aws_access_key_id: "AKIAIOSFODNN7EXAMPLE"
-#     #     dns_aws_secret_access_key: "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"
-#     #     dns_aws_region: "us-east-1"
-#
-#   # Сертификаты:
-#   certificates:
-#     - name: example.com
-#       account: letsencrypt            # имя аккаунта выше
-#       validation_method: cloudflare-dns   # имя validation выше
-#       alt_names:                      # Subject Alternative Names
-#         - www.example.com
-#         - mail.example.com
-#       key_length: key_4096            # key_2048 | key_3072 | key_4096 | key_ec256 | key_ec384
-#       auto_renewal: true
-#       renew_interval: 60              # обновлять за N дней до истечения
-#       # enabled: true
-#       # description: ""
-#       # ocsp: false                   # OCSP stapling
-#       # restart_actions: []           # имена actions для запуска после обновления
-#       # aliasmode: none               # none | automatic | domain | challenge
-#       # domain_alias: ""
-#       # challenge_alias: ""
-#
-#   # Действия после обновления сертификата:
-#   actions:
-#     - name: restart-gui
-#       type: configd_restart_gui       # тип действия (configd_restart_gui, configd_restart, …)
-#       # enabled: true
-#       # description: ""
-#       # extra_params: {}              # дополнительные параметры (зависят от type)
-#
-#     # Перезапуск произвольного сервиса:
-#     # - name: restart-haproxy
-#     #   type: configd_restart
-#     #   extra_params:
-#     #     service: haproxy
+system_health:
+  enabled: true
+hostwatch:                        # журнал соседей ARP/NDP
+  enabled: true
+  skip_nets: [192.0.2.128/27]
 
-# ==============================================================================
-# BIND DNS SERVER (MVC-плагин, //OPNsense/bind)
-# Полноценный authoritative + recursive DNS сервер.
-# ACL-имена используются в recursion, allowtransfer, allowquery доменов.
-# ==============================================================================
-# bind:
-#   general:
-#     enabled: true
-#     port: 53530                       # порт (53530 чтобы не конфликтовать с Unbound)
-#     forwarders:
-#       - 8.8.8.8
-#       - 1.1.1.1
-#     dnssecvalidation: "no"            # "no" | "auto"
-#     rndcsecret: "VxtIzJevSQXqnr7h2qerrcwjnZlMWSGGFBndKeNIDfw="  # ключ rndc (base64)
-#     recursion:
-#       - local_nets                    # ACL-имена которым разрешена рекурсия
-#     # disablev6: false                # отключить IPv6
-#     # enablerpz: true                 # включить Response Policy Zone
-#     # listenv4: ["0.0.0.0"]           # IPv4-адреса для прослушивания
-#     # listenv6: ["::"]                # IPv6-адреса для прослушивания
-#     # filteraaaav4: false             # фильтровать AAAA-ответы для IPv4-клиентов
-#     # maxcachesize: 80                # % RAM для кэша
-#     # logsize: 5                      # размер лог-файла (MB)
-#     # general_log_level: info         # crit | error | warn | notice | info | debug | dynamic
-#     # allowtransfer: []               # ACL кому разрешена зонная передача
-#     # allowquery: []                  # ACL кому разрешены запросы (пусто = all)
-#     # hidehostname: false
-#     # hideversion: false
-#     # disableprefetch: false
-#     # enableratelimiting: false
-#     # ratelimitcount: null            # запросов/сек (null = без ограничений)
-#     # ratelimitexcept: ["0.0.0.0", "::"]
-#     # rndcalgo: hmac-sha256           # hmac-sha512 | hmac-sha384 | hmac-sha256 | …
-#     # querysource: ""                 # исходящий IP для запросов
-#     # transfersource: ""              # исходящий IP для зонных передач
-#
-#   # Списки контроля доступа:
-#   acls:
-#     - name: local_nets
-#       networks:
-#         - 192.168.0.0/24
-#         - 10.0.0.0/8
-#       # enabled: true
-#
-#     # - name: trusted_clients
-#     #   networks:
-#     #     - 192.168.1.0/24
-#
-#   # DNS-зоны:
-#   domains:
-#     - domainname: home.local
-#       type: primary                   # primary | secondary | forward
-#       ttl: 86400
-#       allowquery:
-#         - local_nets                  # ACL-имена
-#       # enabled: true
-#       # allowtransfer: []
-#       # primaryip: []                 # IP primary серверов (для secondary зоны)
-#       # forwardserver: []             # IP форвардинга (для forward зоны)
-#       # serial: ""                    # номер серии (пусто = авто)
-#       # refresh: 21600
-#       # retry: 3600
-#       # expire: 3542400
-#       # negative: 3600
-#       # mailadmin: "mail.opnsense.localdomain"
-#       # dnsserver: "opnsense.localdomain"
-#       # allowrndctransfer: false
-#       # allowrndcupdate: true
-#       # allownotifysecondary: []
-#       # transferkeyalgo: ""
-#       # transferkeyname: ""
-#       # transferkey: ""
-#
-#   # DNS-записи:
-#   records:
-#     - domain: home.local
-#       name: router
-#       type: A                         # A | AAAA | CNAME | MX | NS | PTR | TXT | SRV | …
-#       value: 192.168.0.1
-#       # enabled: true
-#
-#     - domain: home.local
-#       name: nas
-#       type: A
-#       value: 192.168.0.10
-#
-#     # AAAA:
-#     # - domain: home.local
-#     #   name: router
-#     #   type: AAAA
-#     #   value: "2001:db8::1"
-#
-#     # CNAME:
-#     # - domain: home.local
-#     #   name: www
-#     #   type: CNAME
-#     #   value: router.home.local.
-#
-#     # MX (value: "priority hostname"):
-#     # - domain: home.local
-#     #   name: ""
-#     #   type: MX
-#     #   value: "10 mail.home.local."
-#
-#     # TXT:
-#     # - domain: home.local
-#     #   name: ""
-#     #   type: TXT
-#     #   value: "v=spf1 mx -all"
-#
-#     # SRV (value: "priority weight port target"):
-#     # - domain: home.local
-#     #   name: _http._tcp
-#     #   type: SRV
-#     #   value: "10 10 80 router.home.local."
-#
-#   # DNS Blocklist (RPZ):
-#   # dnsbl:
-#   #   enabled: false
-#   #   type: []                        # источники блокировок
-#   #   whitelists: []                  # исключения
-#   #   forcesafegoogle: false
-#   #   forcesafeduckduckgo: false
-#   #   forcesafeyoutube: false
-#   #   forcestrictbing: false
+qemu_guest_agent:                 # os-qemu-guest-agent
+  enabled: true
+  disabled_rpcs: [guest-exec, guest-set-user-password]
 
-# ==============================================================================
-# CHRONY NTP (MVC-плагин, //OPNsense/chrony)
-# Опциональный плагин. По умолчанию OPNsense использует ntpd.
-# ==============================================================================
-# chrony:
-#   general:
-#     enabled: true
-#     peers:
-#       - 0.opnsense.pool.ntp.org      # NTP-сервера и пулы
-#       - 1.opnsense.pool.ntp.org
-#       - 2.opnsense.pool.ntp.org
-#       - 3.opnsense.pool.ntp.org
-#     allowed_networks:                 # сети которым разрешено использовать этот сервер как NTP
-#       - 192.168.1.0/24
-#       # - 10.0.0.0/8
-#     # port: 323                       # UDP-порт chrony (323 = стандарт)
-#     # nts_client: false               # Network Time Security (NTS)
-#     # ntsnocert: false                # разрешить NTS без проверки сертификата
-#     # fallback_peers: ""              # запасные серверы (через пробел)
+zabbix_agent:                     # os-zabbix8-agent, os-zabbix74-agent, os-zabbix7-agent, os-zabbix6-agent
+  enabled: true
+  hostname: fw.example.com
+  server_list: [192.0.2.70]
+  listen_ip: [192.0.2.65]
+  active_check_servers: [192.0.2.70]
+  encryption: true
+  encryption_identity: fw
+  encryption_psk: {{ secrets.zabbix_psk }}
+  userparameters:
+    - {key: pf.states, command: /sbin/pfctl -si}
+  aliases:
+    - {key: wan_in, source_key: "net.if.in[vtnet0]"}
 
-# ==============================================================================
-# GIT BACKUP (legacy-секция, //system/backup/git)
-# Резервное копирование config.xml в Git-репозиторий после каждого изменения.
-# Поддерживает SSH-ключи и HTTPS (user/password).
-# ==============================================================================
-# git_backup:
-#   enabled: true
-#   url: "ssh://git@github.com/user/opnsense-backup.git"
-#   branch: main
-#   user: git-backup                   # имя пользователя в коммитах
-#   # force_push: false                # git push --force (перезапись истории)
-#   # privkey: |                       # SSH private key (PEM, если аутентификация по ключу)
-#   #   -----BEGIN OPENSSH PRIVATE KEY-----
-#   #   ...
-#   #   -----END OPENSSH PRIVATE KEY-----
-#   # password: ""                     # пароль для HTTPS-репозитория
+git_backup:                       # os-git-backup
+  enabled: true
+  url: ssh://git.example.com/config/fw.git
+  branch: main
+  user: git
+  privkey: {{ secrets.git_ssh_key | tojson }}
+
+acme_client:                      # os-acme-client
+  enabled: true
+  environment: stg                # prod после проверки
+  accounts:
+    - {name: example, email: admin@example.com, ca: letsencrypt}
+  validations:
+    - {name: http, method: http01, http_service: opnsense, http_opn_interface: wan}
+  actions:
+    - {name: restart-gui, type: configd_restart_gui}
+  certificates:
+    - name: fw.example.com
+      alt_names: [vpn.example.com]
+      account: example
+      validation_method: http
+      key_length: key_ec256
+      restart_actions: [restart-gui]

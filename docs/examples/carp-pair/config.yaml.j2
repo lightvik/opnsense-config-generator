@@ -1,0 +1,339 @@
+{#- Пара OPNsense с CARP: один шаблон для обоих узлов.
+
+    sh ../../make-secrets.sh                                # один раз, создаёт secrets.yaml
+    NODE=1 opnsense-config-generator render --output build/fw1.xml
+    NODE=2 opnsense-config-generator render --output build/fw2.xml
+
+    Адреса взяты из RFC 5737. Подробности и порядок запуска: README.md рядом с этим файлом. #}
+{%- set node = env.get('NODE', '1') | int %}
+{%- set primary = node == 1 %}
+{%- set secrets = load_yaml(env.get('SECRETS_FILE', 'secrets.yaml')) %}
+{%- set wan_vip = '203.0.113.2' %}
+{%- set internal = ['lan', 'opt1', 'opt2'] %}
+
+system:
+  hostname: fw{{ node }}
+  domain: example.com
+  timezone: Etc/UTC
+  dnsallowoverride: false
+  dns_servers: [127.0.0.1]
+
+  webgui:
+    protocol: https
+    interfaces: [lan, opt3]       # через opt3 узлы передают друг другу настройки
+    ssl_certref: Web GUI
+  ssh:
+    enabled: true
+    interfaces: [lan]
+    permitrootlogin: false
+    passwordauth: false           # вход только по ключу
+
+  firmware:
+    plugins: [os-bind, os-dnscrypt-proxy, os-git-backup, os-qemu-guest-agent, os-zabbix8-agent]
+
+  groups:
+    - name: admins
+      priv: [page-all]            # без page-all пользователь не получит shell и вход по SSH
+      members: [root, fwadmin]
+  users:
+    - name: root
+      password: "{{ secrets.root_password_hash }}"
+      description: System Administrator
+    - name: fwadmin
+      description: SSH только по ключу
+      shell: /bin/sh
+      authorized_keys:
+        - "{{ secrets.fwadmin_ssh_key }}"
+
+  authservers:
+    - name: RADIUS
+      type: radius
+      host: 192.0.2.10
+      radius_auth_port: 1812
+      radius_acct_port: 1813
+      radius_secret: "{{ secrets.radius_secret }}"
+      radius_protocol: MSCHAPv2
+
+certs:
+  ca:
+    - description: Example CA
+      crt: {{ secrets.ca_crt | tojson }}
+  cert:
+    - description: Web GUI
+      caref: Example CA
+      crt: {{ secrets.server_crt | tojson }}
+      prv: {{ secrets.server_key | tojson }}
+    - description: OpenVPN server
+      caref: Example CA
+      crt: {{ secrets.server_crt | tojson }}
+      prv: {{ secrets.server_key | tojson }}
+
+# ---------------------------------------------------------------- интерфейсы и CARP
+interfaces:
+  wan:
+    if: vtnet0
+    description: WAN
+    ipaddr: 203.0.113.{{ 2 + node }}/28
+    gateway: WAN_GW
+    blockbogons: true
+  lan:
+    if: vtnet1
+    description: MGMT
+    ipaddr: 192.0.2.{{ 1 + node }}/26
+  opt1:
+    if: vtnet2
+    description: VM
+    ipaddr: 198.51.100.{{ 1 + node }}/25
+  opt2:
+    if: vtnet3
+    description: AGENTS
+    ipaddr: 198.51.100.{{ 129 + node }}/25
+  opt3:
+    if: vtnet4
+    description: SYNC
+    ipaddr: 192.0.2.{{ 64 + node }}/30
+
+gateways:
+  - name: WAN_GW
+    interface: wan
+    gateway: 203.0.113.1
+    defaultgw: true
+    monitor_disable: true
+
+virtualip:
+{%- for interface, vhid, address in [
+      ('wan', 1, wan_vip ~ '/28'),
+      ('lan', 2, '192.0.2.1/26'),
+      ('opt1', 3, '198.51.100.1/25'),
+      ('opt2', 4, '198.51.100.129/25'),
+   ] %}
+  - interface: {{ interface }}
+    mode: carp
+    address: {{ address }}
+    vhid: {{ vhid }}
+    advbase: 1
+    advskew: {{ 0 if primary else 100 }}
+    password: "{{ secrets.carp_password }}"
+    description: CARP {{ interface }}
+{%- endfor %}
+
+hasync:
+  pfsyncinterface: opt3
+  pfsyncpeerip: 192.0.2.{{ 66 if primary else 65 }}
+  pfsyncversion: 1500
+{%- if primary %}
+  # Настройки передаёт только основной узел. В списке нет bind (зоны узлов разного типа) и
+  # разделов, которые отличаются на узлах: zabbixagent, remotebackup, webgui. dnsresolver: Unbound.
+  synchronizetoip: 192.0.2.66
+  username: root
+  password: "{{ secrets.root_password }}"
+  syncitems:
+    [aliases, authservers, categories, certs, dnsresolver, nat, openvpn, rules, users, virtualip]
+{%- endif %}
+
+# ---------------------------------------------------------------- правила и NAT
+aliases:
+  - name: internal_networks
+    type: network
+    content: [192.0.2.0/26, 198.51.100.0/24, 192.0.2.128/25]
+    description: Сети за межсетевым экраном
+  - name: dns_ports
+    type: port
+    content: [53, 853]
+
+nat:
+  outbound_mode: advanced
+  outbound_rules:
+    - interface: wan
+      source: internal_networks
+      target: {{ wan_vip }}       # адрес CARP, соединения переживают переключение узлов
+      description: Выход в интернет через CARP-адрес
+  port_forwards:
+    # Вторичный сервер BIND обращается к первичному только на порт 53, а BIND слушает 53530
+    - interface: opt3
+      ipprotocol: inet
+      protocol: tcp/udp
+      source: opt3
+      destination: {network: opt3ip, port: domain}
+      target: 127.0.0.1
+      local_port: 53530
+      pass: rule
+      description: Передача зон BIND
+    - interface: wan
+      ipprotocol: inet
+      protocol: tcp
+      destination: {network: {{ wan_vip }}, port: https}
+      target: 198.51.100.10
+      local_port: 443
+      pass: rule                  # создать разрешающее правило вместе с перенаправлением
+      description: HTTPS на сервер приложений
+
+filter:
+  rules:
+    - interface: opt3
+      protocol: PFSYNC
+      source: opt3
+      destination: any
+      description: Синхронизация состояний
+    - interface: opt3
+      protocol: TCP
+      source: opt3
+      destination: {network: (self), port: https}
+      description: Синхронизация настроек
+    - interface: wan
+      protocol: UDP
+      destination: {network: {{ wan_vip }}, port: openvpn}
+      description: OpenVPN
+    - interface: lan
+      source: lan
+      description: Управление без ограничений
+    - interface: [opt1, opt2, openvpn]
+      protocol: TCP/UDP
+      source: internal_networks
+      destination: {network: (self), port: dns_ports}
+      description: DNS
+    - interface: opt1
+      protocol: TCP
+      source: 198.51.100.20
+      destination: {network: opt1ip, port: "10050"}
+      description: Zabbix к агенту на этом узле
+    - interface: opt2
+      protocol: TCP
+      source: opt2
+      destination: {network: opt1, port: "10050"}
+      description: Агенты к серверам
+    - interface: [opt1, opt2]
+      action: block
+      source: any
+      destination: internal_networks
+      log: true
+      description: Остальное внутри запрещено
+    - interface: [opt1, opt2]
+      source: internal_networks
+      description: Интернет
+    - interface: openvpn
+      source: 192.0.2.128/25
+      destination: opt1
+      description: Клиенты VPN к серверам
+
+# ---------------------------------------------------------------- DNS
+# Клиенты -> Unbound:53 -> зоны example.com в BIND:53530, остальное в dnscrypt-proxy:5353
+unbound:
+  enabled: true
+  port: 53
+  dnssec: true
+  noregrecords: true              # имя узла берётся из зоны BIND, а не с адресов интерфейсов
+  dots:
+{%- for zone in ['example.com', '100.51.198.in-addr.arpa'] %}
+    - type: forward
+      domain: {{ zone }}
+      server: 127.0.0.1
+      port: 53530
+      description: {{ zone }} в локальном BIND
+{%- endfor %}
+    - type: forward
+      server: 127.0.0.1
+      port: 5353
+      description: Остальное через dnscrypt-proxy
+
+dnscrypt_proxy:
+  enabled: true
+  listen_addresses: [127.0.0.1:5353]
+  require_dnssec: true
+
+bind:
+  enabled: true
+  listenv4: [127.0.0.1, 192.0.2.{{ 64 + node }}]
+  disablev6: true
+  port: 53530
+  rndcsecret: "{{ secrets.rndc_secret }}"
+  acls:
+    - name: local
+      networks: [127.0.0.0/8, 192.0.2.64/30]
+  domains:
+{%- for zone in ['example.com', '100.51.198.in-addr.arpa'] %}
+    - domainname: {{ zone }}
+  {%- if primary %}
+      type: primary
+      serial: 2026010100          # увеличивайте при каждом изменении зоны
+      mailadmin: hostmaster.example.com
+      dnsserver: ns1.example.com
+  {%- else %}
+      type: secondary
+      primaryip: [192.0.2.65]     # изменения зоны ns1 сообщает сам, по записям NS
+  {%- endif %}
+      allowtransfer: [local]
+      allowquery: [local]
+{%- endfor %}
+{%- if primary %}
+  records:
+    - {domain: example.com, name: "@", type: NS, value: ns1.example.com.}
+    - {domain: example.com, name: "@", type: NS, value: ns2.example.com.}
+    - {domain: example.com, name: ns1, type: A, value: 192.0.2.65}
+    - {domain: example.com, name: ns2, type: A, value: 192.0.2.66}
+    - {domain: example.com, name: fw1, type: A, value: 192.0.2.2}
+    - {domain: example.com, name: fw2, type: A, value: 192.0.2.3}
+    - {domain: example.com, name: app, type: A, value: 198.51.100.10}
+    - {domain: 100.51.198.in-addr.arpa, name: "@", type: NS, value: ns1.example.com.}
+    - {domain: 100.51.198.in-addr.arpa, name: "@", type: NS, value: ns2.example.com.}
+    - {domain: 100.51.198.in-addr.arpa, name: "10", type: PTR, value: app.example.com.}
+{%- endif %}
+
+# ---------------------------------------------------------------- VPN
+openvpn:
+  static_keys:
+    - description: OpenVPN tls-crypt
+      mode: crypt
+      key: {{ secrets.openvpn_static_key | tojson }}
+  instances:
+    - description: Remote access
+      role: server
+      dev_type: tun
+      proto: udp4
+      port: 1194
+      local: {{ wan_vip }}
+      server: 192.0.2.128/25
+      topology: subnet
+      cert: OpenVPN server
+      tls_key: OpenVPN tls-crypt
+      verify_client_cert: none
+      authmode: [RADIUS]
+      username_as_common_name: true
+      push_route: [198.51.100.0/25, 192.0.2.1/32]   # второй маршрут ведёт к серверу DNS
+      dns_servers: [192.0.2.1]
+      dns_domain: example.com
+      keepalive_interval: 10
+      keepalive_timeout: 60
+      carp_depend_on: {{ wan_vip }}   # сервер работает только на активном узле
+
+# ---------------------------------------------------------------- прочее
+ntpd:
+  servers:
+    - {address: 0.opnsense.pool.ntp.org, pool: true, prefer: true}
+    - {address: 1.opnsense.pool.ntp.org, pool: true}
+
+qemu_guest_agent:
+  enabled: true
+
+zabbix_agent:
+  enabled: true
+  hostname: fw{{ node }}.example.com
+  server_list: [198.51.100.20]
+  listen_ip: [198.51.100.{{ 1 + node }}]
+  active_check_servers: [198.51.100.20]
+
+git_backup:
+  enabled: {{ primary | tojson }}
+  url: ssh://git.example.com/config/fw.git
+  branch: main
+  user: git
+  privkey: {{ secrets.git_ssh_key | tojson }}
+
+syslog:
+  enabled: true
+  destinations:
+    - hostname: 192.0.2.20
+      transport: udp4
+      port: 514
+      rfc5424: true
+      description: Центральный журнал
