@@ -8,6 +8,7 @@ network error can never leave a mix of two versions behind.
 """
 
 import argparse
+import ast
 import csv
 import io
 import json
@@ -29,13 +30,50 @@ VERSION_PY = ROOT / "opnsense_config_generator" / "version.py"
 MODELS = "/mvc/app/models/OPNsense/"
 # Plugins whose models are shipped. ACL privileges and HA sync items are taken from every plugin.
 PLUGINS = (
+    "databases/redis",
     "dns/bind",
+    "dns/ddclient",
     "dns/dnscrypt-proxy",
     "emulators/qemu-guest-agent",
+    "mail/postfix",
+    "mail/rspamd",
+    "net-mgmt/lldpd",
+    "net-mgmt/net-snmp",
+    "net-mgmt/netdata",
+    "net-mgmt/telegraf",
     "net-mgmt/zabbix-agent",
+    "net-mgmt/zabbix-proxy",
     "net/chrony",
+    "net/cloudflared",
+    "net/freeradius",
+    "net/frr",
+    "net/haproxy",
+    "net/mdns-repeater",
+    "net/ntopng",
+    "net/relayd",
+    "net/tayga",
+    "net/zerotier",
     "security/acme-client",
+    "security/clamav",
+    "security/crowdsec",
+    "security/maltrail",
+    "security/netbird",
+    "security/openconnect",
+    "security/stunnel",
+    "security/tailscale",
+    "security/tinc",
+    "security/tor",
+    "security/wazuh-agent",
+    "sysutils/apcupsd",
     "sysutils/git-backup",
+    "sysutils/nextcloud-backup",
+    "sysutils/node_exporter",
+    "sysutils/nut",
+    "sysutils/sftp-backup",
+    "www/c-icap",
+    "www/caddy",
+    "www/nginx",
+    "www/squid",
 )
 FIELD_TYPES = "src/opnsense/mvc/app/models/OPNsense/{}/FieldTypes/{}.php"
 DEFAULT_CONFIG = "src/etc/config.xml.sample"
@@ -48,6 +86,7 @@ DHCP_OPTIONS = "contrib/iana/dhcpv4-options.csv"
 DHCP6_OPTIONS = "contrib/iana/dhcpv6-parameters-2.csv"
 SYSTEM_INC = "src/etc/inc/system.inc"
 MONIT = "src/opnsense/mvc/app/models/OPNsense/Monit/Monit.php"
+DYNDNS_ACCOUNTS = "dns/ddclient/src/opnsense/scripts/ddclient/lib/account/"
 CORE_FILES = (
     DEFAULT_CONFIG,
     PORT_FIELD,
@@ -91,6 +130,8 @@ def wanted(path: str) -> bool:
         return True
     if path.endswith(".xml"):
         return MODELS in path and "/Menu/" not in path
+    if path.endswith(".py"):
+        return path.startswith(DYNDNS_ACCOUNTS)
     return path.endswith(".inc") and "/plugins.inc.d/" in path
 
 
@@ -272,11 +313,37 @@ def dhcp_options(table: bytes, with_unassigned: bool) -> list[str]:
     return [str(code) for code in sorted(codes)]
 
 
+def dyndns_services(files: Files) -> list[str]:
+    """The services that 'ddclient_opn.py -l' lists, without running it."""
+    names: set[str] = set()
+    for path, data in files.items():
+        if not path.startswith(DYNDNS_ACCOUNTS):
+            continue
+        for node in ast.walk(ast.parse(data)):
+            if isinstance(node, ast.FunctionDef) and node.name == "known_services":
+                names |= _collection(node)
+            if isinstance(node, ast.Assign) and ast.unparse(node.targets[0]) == "_services":
+                names |= _collection(node)
+    return sorted(names)
+
+
+def _collection(tree: ast.AST) -> set[str]:
+    """Keys of the dicts and items of the lists below a node."""
+    items: list[ast.expr | None] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Dict):
+            items += node.keys
+        elif isinstance(node, ast.List):
+            items += node.elts
+    return {str(item.value) for item in items if isinstance(item, ast.Constant)}
+
+
 def build_options(core: Files, plugins: Files, system: Files) -> dict[str, object]:
     options: dict[str, object] = {
         "countries": tab_column(core[COUNTRIES], 0),
         "dhcp_options": dhcp_options(core[DHCP_OPTIONS], with_unassigned=True),
         "dhcp_options6": dhcp_options(core[DHCP6_OPTIONS], with_unassigned=False),
+        "dyndns_services": dyndns_services(plugins),
         "ha_sync_items": ha_sync_items(core | plugins),
         "ipsec_proposals": ipsec_proposals(core[PROPOSAL_FIELD].decode()),
         "kea_encodings_dhcp4": kea_encodings(core[KEA_OPTION_FIELD].decode(), "DHCPV4"),

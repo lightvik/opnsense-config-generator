@@ -1,0 +1,70 @@
+<model>
+    <mount>/installedpackages/miniupnpd/config</mount>
+    <description>Services: UPnP IGD &amp; PCP (os-upnp, src/www/services_upnp.php)</description>
+    <items>
+        <enable type="BooleanField"/>
+        <enable_upnp type="BooleanField"/>
+        <enable_natpmp type="BooleanField"/>
+        <ext_iface type="InterfaceField">
+            <Required>Y</Required>
+        </ext_iface>
+        <iface_array type="InterfaceField">
+            <Required>Y</Required>
+            <Multiple>Y</Multiple>
+            <AllowDynamic>Y</AllowDynamic>
+        </iface_array>
+        <stun_host type="HostnameField"/>
+        <stun_port type="PortField"/>
+        <overridewanip type="AddressField">
+            <AddressFamily>ipv4</AddressFamily>
+            <NetMaskAllowed>N</NetMaskAllowed>
+            <WildcardEnabled>N</WildcardEnabled>
+        </overridewanip>
+        <overridesubnet type="IntegerField">
+            <MinimumValue>1</MinimumValue>
+            <MaximumValue>32</MaximumValue>
+        </overridesubnet>
+        <allow_third_party_mapping type="OptionField">
+            <OptionValues>
+                <option value="0">0</option>
+                <option value="1">1</option>
+                <option value="upnp-igd">upnp-igd</option>
+                <option value="pcp">pcp</option>
+            </OptionValues>
+        </allow_third_party_mapping>
+        <sysuptime type="BooleanField"/>
+        <log_level type="OptionField">
+            <OptionValues>
+                <option value="info">info</option>
+                <option value="debug">debug</option>
+            </OptionValues>
+        </log_level>
+        <logpackets type="BooleanField"/>
+        <upnp_igd_compat type="OptionField">
+            <OptionValues>
+                <option value="igdv1">igdv1</option>
+                <option value="igdv2">igdv2</option>
+            </OptionValues>
+        </upnp_igd_compat>
+        <download type="IntegerField">
+            <MinimumValue>1</MinimumValue>
+        </download>
+        <upload type="IntegerField">
+            <MinimumValue>1</MinimumValue>
+        </upload>
+        <friendly_name type="TextField">
+            <AllowNewlines>N</AllowNewlines>
+        </friendly_name>
+        <permdefault type="BooleanField"/>
+        <default_min_port type="PortField"/>
+        <ipv6_disable type="BooleanField"/>
+        <num_permuser type="IntegerField">
+            <MinimumValue>1</MinimumValue>
+        </num_permuser>
+        <!-- stored as permuser1, permuser2, ... -->
+        <permuser type="TextField">
+            <Numbered>Y</Numbered>
+            <Mask>/^(allow|deny)\s+\d+(-\d+)?\s+[0-9.]+(\/\d+)?\s+\d+(-\d+)?$/</Mask>
+        </permuser>
+    </items>
+</model>
