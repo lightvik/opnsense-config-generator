@@ -115,7 +115,8 @@ OPNsense запускает валидацию только при сохран�
 ## Обновление до новой версии OPNsense
 
 Раз в неделю workflow `check-opnsense-release.yml` сравнивает `opnsense_reference/VERSION` с новейшим
-стабильным тегом `opnsense/core` и открывает issue.
+стабильным тегом `opnsense/core` и открывает issue. Если оно ещё открыто, а вышла следующая версия,
+workflow меняет заголовок и пишет комментарий.
 
 1. Исправьте `OPNSENSE_VERSION` в `opnsense_config_generator/version.py`.
 2. Запустите `python scripts/sync_opnsense_reference.py`. Он скачивает модели `opnsense/core` и

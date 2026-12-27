@@ -18,12 +18,19 @@ def test_exit_code(tags: list[str], code: int, monkeypatch: pytest.MonkeyPatch, 
     assert ("NEW RELEASE DETECTED: 99.7.1" in capsys.readouterr().out) == (code == 2)
 
 
-def test_unreachable_repository_is_no_release(monkeypatch: pytest.MonkeyPatch) -> None:
-    def fail() -> list[str]:
-        raise subprocess.CalledProcessError(128, "git")
+@pytest.mark.parametrize(("failures", "code"), [(1, 0), (3, 0), (4, 1)])
+def test_unreachable_repository(failures: int, code: int, monkeypatch: pytest.MonkeyPatch) -> None:
+    attempts, pauses = iter(range(9)), []
 
-    monkeypatch.setattr(release, "remote_tags", fail)
-    assert release.main() == 1
+    def tags() -> list[str]:
+        if next(attempts) < failures:
+            raise subprocess.CalledProcessError(128, "git")
+        return ["1.1"]
+
+    monkeypatch.setattr(release, "remote_tags", tags)
+    monkeypatch.setattr(release.time, "sleep", pauses.append)
+    assert release.main() == code
+    assert pauses == list(release.PAUSES[:failures])
 
 
 MODEL = b"<model><mount>/x</mount></model>"

@@ -7,11 +7,13 @@ Exit code 0: up to date, 1: the tags could not be read, 2: there is a newer rele
 import re
 import subprocess
 import sys
+import time
 from collections.abc import Iterable
 from pathlib import Path
 
 VERSION_FILE = Path(__file__).resolve().parent.parent / "opnsense_reference" / "VERSION"
 REPOSITORY = "https://github.com/opnsense/core"
+PAUSES = (30, 120, 300)  # seconds before each repetition
 # 26.7 and 26.7.11, but not 26.7.a, 26.7.b, 26.7.r or 26.7.r1
 _STABLE = re.compile(r"[0-9]+\.[0-9]+(\.[0-9]+)?")
 
@@ -31,10 +33,21 @@ def remote_tags() -> list[str]:
     return [line.rpartition("refs/tags/")[2] for line in output.splitlines()]
 
 
+def remote_tags_patiently() -> list[str]:
+    """A short failure of the network or of GitHub is no reason for a failed run."""
+    for pause in PAUSES:
+        try:
+            return remote_tags()
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f"{error}, next attempt in {pause} s", file=sys.stderr, flush=True)
+            time.sleep(pause)
+    return remote_tags()
+
+
 def main() -> int:
     pinned = VERSION_FILE.read_text().strip()
     try:
-        newest = newest_stable(remote_tags())
+        newest = newest_stable(remote_tags_patiently())
     except (OSError, subprocess.SubprocessError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
