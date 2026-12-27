@@ -1,0 +1,184 @@
+<model>
+    <mount>/interfaces</mount>
+    <description>Interfaces: [name]; keys as written by NetworkInterfaceContainerField::toLegacy()</description>
+    <items>
+        <interface type="KeyedField">
+            <if type="StrictTextField">
+                <Required>Y</Required>
+            </if>
+            <descr type="DescriptionField">
+                <Mask>/^[a-z_0-9]{0,255}$/i</Mask>
+            </descr>
+            <enable type="BooleanField">
+                <Default>1</Default>
+            </enable>
+            <lock type="BooleanField"/>
+            <blockpriv type="BooleanField"/>
+            <blockbogons type="BooleanField"/>
+            <spoofmac type="MacAddressField"/>
+            <promisc type="BooleanField"/>
+            <media type="StrictTextField"/>
+            <mediaopt type="StrictTextField"/>
+            <mtu type="IntegerField">
+                <MinimumValue>576</MinimumValue>
+                <MaximumValue>65535</MaximumValue>
+            </mtu>
+            <mss type="IntegerField">
+                <MinimumValue>576</MinimumValue>
+                <MaximumValue>65535</MaximumValue>
+            </mss>
+            <gateway_interface type="BooleanField"/>
+            <hw_settings_overwrite type="BooleanField"/>
+            <disablechecksumoffloading type="BooleanField"/>
+            <disablesegmentationoffloading type="BooleanField"/>
+            <disablelargereceiveoffloading type="BooleanField"/>
+            <disablevlanhwfilter type="OptionField">
+                <OptionValues>
+                    <option value="0">0</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                </OptionValues>
+            </disablevlanhwfilter>
+            <!-- set for groups and VPN services, see plugins_interfaces() in plugins.inc -->
+            <internal_dynamic type="BooleanField"/>
+            <virtual type="BooleanField"/>
+            <type type="TextField"/>
+            <!-- IPv4 -->
+            <ipaddr type="InterfaceAddressField">
+                <AddressFamily>ipv4</AddressFamily>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+                <OptionValues>
+                    <option value="dhcp">dhcp</option>
+                    <option value="pppoe">pppoe</option>
+                    <option value="ppp">ppp</option>
+                    <option value="pptp">pptp</option>
+                    <option value="l2tp">l2tp</option>
+                </OptionValues>
+            </ipaddr>
+            <subnet type="IntegerField">
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>32</MaximumValue>
+            </subnet>
+            <gateway type="GatewayField"/>
+            <alias-address type="NetworkField">
+                <AddressFamily>ipv4</AddressFamily>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+            </alias-address>
+            <alias-subnet type="IntegerField">
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>32</MaximumValue>
+            </alias-subnet>
+            <dhcprejectfrom type="NetworkField">
+                <AsList>Y</AsList>
+                <AddressFamily>ipv4</AddressFamily>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+            </dhcprejectfrom>
+            <dhcphostname type="HostnameField">
+                <IpAllowed>N</IpAllowed>
+            </dhcphostname>
+            <dhcphonourmtu type="BooleanField"/>
+            <dhcpvlanprio type="OptionField">
+                <OptionValues>
+                    <option value="0">0</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                </OptionValues>
+            </dhcpvlanprio>
+            <dhcp_send_options type="Interfaces.Dhcp4SendOptionsField"/>
+            <dhcp_request_options type="Interfaces.Dhcp4RequestOptionsField"/>
+            <!-- IPv6 -->
+            <ipaddrv6 type="InterfaceAddressField">
+                <AddressFamily>ipv6</AddressFamily>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+                <OptionValues>
+                    <option value="dhcp6">dhcp6</option>
+                    <option value="linklocal">linklocal</option>
+                    <option value="slaac">slaac</option>
+                    <option value="6rd">6rd</option>
+                    <option value="6to4">6to4</option>
+                    <option value="idassoc6">idassoc6</option>
+                    <option value="track6">track6</option>
+                    <option value="pppoev6">pppoev6</option>
+                </OptionValues>
+            </ipaddrv6>
+            <subnetv6 type="IntegerField">
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>128</MaximumValue>
+            </subnetv6>
+            <gatewayv6 type="GatewayField"/>
+            <dhcp6-ia-pd-len type="IntegerField">
+                <MinimumValue>-1</MinimumValue>
+                <MaximumValue>128</MaximumValue>
+            </dhcp6-ia-pd-len>
+            <dhcp6prefixonly type="BooleanField"/>
+            <dhcp6_norequest_dns type="BooleanField"/>
+            <dhcp6-information-only type="BooleanField"/>
+            <dhcp6-ia-pd-send-hint type="BooleanField"/>
+            <dhcp6_rapid_commit type="BooleanField"/>
+            <dhcp6-prefix-id type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+            </dhcp6-prefix-id>
+            <dhcp6_ifid type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+            </dhcp6_ifid>
+            <dhcp6_assoc_pd type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+            </dhcp6_assoc_pd>
+            <dhcp6vlanprio type="OptionField">
+                <OptionValues>
+                    <option value="0">0</option>
+                    <option value="1">1</option>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                    <option value="4">4</option>
+                    <option value="5">5</option>
+                    <option value="6">6</option>
+                    <option value="7">7</option>
+                </OptionValues>
+            </dhcp6vlanprio>
+            <dhcp6_send_options type="Interfaces.Dhcp6SendOptionsField"/>
+            <dhcp6_request_options type="Interfaces.Dhcp6RequestOptionsField"/>
+            <prefix-6rd type="NetworkField">
+                <AddressFamily>ipv6</AddressFamily>
+                <WildcardEnabled>N</WildcardEnabled>
+            </prefix-6rd>
+            <gateway-6rd type="NetworkField">
+                <AddressFamily>ipv4</AddressFamily>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+            </gateway-6rd>
+            <prefix-6rd-v4plen type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+                <MaximumValue>32</MaximumValue>
+            </prefix-6rd-v4plen>
+            <prefix-6rd-v4addr type="NetworkField">
+                <AddressFamily>ipv4</AddressFamily>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+            </prefix-6rd-v4addr>
+            <track6-interface type="InterfaceField"/>
+            <track6-prefix-id type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+            </track6-prefix-id>
+            <track6_ifid type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+            </track6_ifid>
+            <track6_prefix_range type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+            </track6_prefix_range>
+            <track6_assoc_pd type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+            </track6_assoc_pd>
+            <dhcpd6track6allowoverride type="BooleanField"/>
+        </interface>
+    </items>
+</model>

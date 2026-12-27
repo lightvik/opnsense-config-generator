@@ -2,49 +2,57 @@ import argparse
 import sys
 from pathlib import Path
 
-from opnsense_config_generator.build import run_pipeline
-from opnsense_config_generator.version import OPNSENSE_VERSION, TOOL_VERSION
+from . import config
+from .describe import describe
+from .errors import ConfigError
+from .schema import yaml_tree
+from .version import OPNSENSE_VERSION, TOOL_VERSION
 
 
-def _render_cmd(args: argparse.Namespace) -> None:
-    run_pipeline(
-        template_path=Path(args.template),
-        intermediate_path=Path(args.intermediate),
-        output_path=Path(args.output),
-    )
+def _render(args: argparse.Namespace) -> None:
+    warnings = config.run(args.template, args.intermediate, args.output)
+    for warning in warnings:
+        print(f"warning: {warning}", file=sys.stderr)
     print(f"Generated: {args.output}")
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="opnsense-config-generator",
-        description=(
-            f"OPNsense config.xml generator v{TOOL_VERSION} (target OPNsense {OPNSENSE_VERSION})"
-        ),
+        description=f"Generates config.xml for OPNsense {OPNSENSE_VERSION}.",
     )
-    sub = parser.add_subparsers(dest="command", required=True)
+    parser.add_argument("--version", action="version", version=TOOL_VERSION)
+    commands = parser.add_subparsers(dest="command", required=True)
 
-    render = sub.add_parser("render", help="Render template to config.xml")
-    render.add_argument(
-        "--template",
-        default="config.yaml.j2",
-        help="Path to Jinja2 template (default: config.yaml.j2)",
+    render = commands.add_parser(
+        "render",
+        help="render a template to config.xml",
+        formatter_class=argparse.ArgumentDefaultsHelpFormatter,
     )
-    render.add_argument(
-        "--intermediate",
-        default="build/config.yaml",
-        help="Path to save intermediate YAML (default: build/config.yaml)",
+    for option, default, text in (
+        ("--template", "config.yaml.j2", "Jinja2 template"),
+        ("--intermediate", "build/config.yaml", "where to save the rendered YAML"),
+        ("--output", "build/config.xml", "where to write config.xml"),
+    ):
+        render.add_argument(option, default=Path(default), type=Path, help=text)
+    render.set_defaults(run=_render)
+
+    schema = commands.add_parser("schema", help="show all keys, their defaults and types")
+    schema.add_argument(
+        "section",
+        nargs="?",
+        choices=sorted(yaml_tree().children),
+        metavar="section",
+        help="top level key, default: all",
     )
-    render.add_argument(
-        "--output",
-        default="build/config.xml",
-        help="Path to write config.xml (default: build/config.xml)",
-    )
-    render.set_defaults(func=_render_cmd)
+    schema.set_defaults(run=lambda args: print(describe(args.section), end=""))
 
-    args = parser.parse_args()
-    args.func(args)
-
-
-if __name__ == "__main__":
-    sys.exit(main())  # type: ignore[func-returns-value]
+    args = parser.parse_args(argv)
+    try:
+        args.run(args)
+    except ConfigError as error:
+        print(f"{len(error.issues)} error(s), config.xml was not written:", file=sys.stderr)
+        for issue in error.issues:
+            print(f"  {issue}", file=sys.stderr)
+        return 1
+    return 0

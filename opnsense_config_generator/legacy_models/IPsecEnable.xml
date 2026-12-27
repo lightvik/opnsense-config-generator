@@ -1,0 +1,7 @@
+<model>
+    <mount>/ipsec</mount>
+    <description>VPN: IPsec: enabled (IPsec/FieldTypes, LegacyLinkField Source ipsec.enable)</description>
+    <items>
+        <enable type="BooleanField"/>
+    </items>
+</model>

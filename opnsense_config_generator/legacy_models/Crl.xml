@@ -1,0 +1,26 @@
+<model>
+    <mount>/crl+</mount>
+    <description>System: Trust: Revocation (OPNsense/Trust/Api/CrlController.php)</description>
+    <items>
+        <crl type="ArrayField">
+            <refid type="StrictTextField"/>
+            <descr type="DescriptionField">
+                <Required>Y</Required>
+            </descr>
+            <caref type="CertificateField">
+                <type>ca</type>
+                <Required>Y</Required>
+            </caref>
+            <crlmethod type="OptionField">
+                <Required>Y</Required>
+                <Default>existing</Default>
+                <OptionValues>
+                    <existing>existing</existing>
+                </OptionValues>
+            </crlmethod>
+            <text type="PemField">
+                <Required>Y</Required>
+            </text>
+        </crl>
+    </items>
+</model>

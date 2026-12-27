@@ -1,24 +1,30 @@
+# Python
 __pycache__/
 *.py[cod]
 *.egg-info/
+*.egg
 dist/
 build/
 .venv/
 venv/
-*.egg
+.python-version
 .mypy_cache/
 .ruff_cache/
 .pytest_cache/
-*.xml
-!opnsense_reference/default_config.xml
-!opnsense_reference/mvc_models/**
-!tests/snapshots/**/*.expected.xml
-!tests/golden/**/expected.xml
+
+# Конфигурации пользователей: в них адреса, хеши паролей и закрытые ключи.
+# Игнорируется всё, кроме перечисленных ниже файлов самого проекта.
 *.yaml
-!tests/snapshots/**/*.yaml
-!tests/golden/**/*.yaml
+*.yml
+*.yaml.j2
+*.yml.j2
+*.xml
 .env
-secrets.yaml
+*_ed25519
 context/
-config.yaml.j2
-.python-version
+
+!.github/**/*.yml
+!docs/**/*.yaml.j2
+!opnsense_config_generator/legacy_models/*.xml
+!opnsense_reference/**/*.xml
+docs/**/secrets.yaml

@@ -1,0 +1,337 @@
+<model>
+    <mount>/system</mount>
+    <description>System: Settings (src/www/system_general.php, system_advanced_*.php)</description>
+    <items>
+        <!-- System: Settings: General -->
+        <hostname type="HostnameField">
+            <Required>Y</Required>
+            <IpAllowed>N</IpAllowed>
+        </hostname>
+        <domain type="HostnameField">
+            <Required>Y</Required>
+            <IpAllowed>N</IpAllowed>
+        </domain>
+        <timezone type="TimezoneField">
+            <Required>Y</Required>
+            <Default>Etc/UTC</Default>
+        </timezone>
+        <language type="JsonKeyValueStoreField">
+            <Required>Y</Required>
+            <Default>en_US</Default>
+            <ConfigdPopulateAct>system list locales</ConfigdPopulateAct>
+        </language>
+        <!-- edited as one list, stored as dnsserver elements plus dns1gw, dns2gw, ... -->
+        <dns_servers type="ArrayField" volatile="true">
+            <address type="NetworkField">
+                <Required>Y</Required>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+            </address>
+            <gateway type="GatewayField"/>
+        </dns_servers>
+        <dnsserver type="NetworkField">
+            <Repeat>Y</Repeat>
+        </dnsserver>
+        <dns1gw type="GatewayField"/>
+        <dns2gw type="GatewayField"/>
+        <dns3gw type="GatewayField"/>
+        <dns4gw type="GatewayField"/>
+        <dns5gw type="GatewayField"/>
+        <dns6gw type="GatewayField"/>
+        <dns7gw type="GatewayField"/>
+        <dns8gw type="GatewayField"/>
+        <!-- filled from the ntpd section -->
+        <timeservers type="TextField"/>
+        <dnssearchdomain type="CSVListField"/>
+        <dnsallowoverride type="BooleanField"/>
+        <dnsallowoverride_exclude type="InterfaceField">
+            <Multiple>Y</Multiple>
+        </dnsallowoverride_exclude>
+        <dnslocalhost type="BooleanField"/>
+        <prefer_ipv4 type="BooleanField"/>
+        <gw_switch_default type="BooleanField"/>
+        <!-- System: Settings: Administration, web GUI -->
+        <webgui>
+            <protocol type="OptionField">
+                <Required>Y</Required>
+                <Default>https</Default>
+                <OptionValues>
+                    <http>http</http>
+                    <https>https</https>
+                </OptionValues>
+            </protocol>
+            <port type="PortField"/>
+            <ssl-certref type="CertificateField"/>
+            <ssl-ciphers type="CSVListField">
+                <Separator>colon</Separator>
+            </ssl-ciphers>
+            <ssl-hsts type="BooleanField"/>
+            <interfaces type="InterfaceField">
+                <Multiple>Y</Multiple>
+            </interfaces>
+            <althostnames type="HostnameField">
+                <AsList>Y</AsList>
+                <FieldSeparator> </FieldSeparator>
+            </althostnames>
+            <compression type="OptionField">
+                <OptionValues>
+                    <option value="1">Low</option>
+                    <option value="5">Medium</option>
+                    <option value="9">High</option>
+                </OptionValues>
+            </compression>
+            <session_timeout type="IntegerField">
+                <MinimumValue>1</MinimumValue>
+            </session_timeout>
+            <authmode type="AuthenticationServerField">
+                <Multiple>Y</Multiple>
+            </authmode>
+            <disablehttpredirect type="BooleanField"/>
+            <httpaccesslog type="BooleanField"/>
+            <quietlogin type="BooleanField"/>
+            <nodnsrebindcheck type="BooleanField"/>
+            <nohttpreferercheck type="BooleanField"/>
+            <noroot type="BooleanField"/>
+            <noantilockout type="BooleanField"/>
+            <password_policy_duration type="IntegerField">
+                <MinimumValue>1</MinimumValue>
+            </password_policy_duration>
+            <enable_password_policy_constraints type="BooleanField"/>
+            <password_policy_length type="IntegerField">
+                <MinimumValue>8</MinimumValue>
+                <MaximumValue>16</MaximumValue>
+            </password_policy_length>
+            <password_policy_complexity type="BooleanField"/>
+            <password_policy_compliance type="BooleanField"/>
+        </webgui>
+        <!-- System: Settings: Administration, secure shell -->
+        <ssh>
+            <enabled type="PresenceField">
+                <Text>enabled</Text>
+            </enabled>
+            <noauto type="BooleanField"/>
+            <port type="PortField"/>
+            <interfaces type="InterfaceField">
+                <Multiple>Y</Multiple>
+            </interfaces>
+            <permitrootlogin type="BooleanField"/>
+            <passwordauth type="BooleanField"/>
+            <kex type="CSVListField"/>
+            <ciphers type="CSVListField"/>
+            <macs type="CSVListField"/>
+            <keys type="CSVListField"/>
+            <keysig type="CSVListField"/>
+            <rekeylimit type="OptionField">
+                <OptionValues>
+                    <option value="default 60s">default 60s</option>
+                    <option value="default 600s">default 600s</option>
+                    <option value="512M 60s">512M 60s</option>
+                    <option value="512M 600s">512M 600s</option>
+                    <option value="512M 1h">512M 1h</option>
+                    <option value="1G 60s">1G 60s</option>
+                    <option value="1G 1h">1G 1h</option>
+                </OptionValues>
+            </rekeylimit>
+        </ssh>
+        <!-- System: Settings: Administration, console and authentication -->
+        <disableconsolemenu type="BooleanField"/>
+        <usevirtualterminal type="BooleanField"/>
+        <serialspeed type="OptionField">
+            <OptionValues>
+                <option value="1500000">1500000</option>
+                <option value="115200">115200</option>
+                <option value="57600">57600</option>
+                <option value="38400">38400</option>
+                <option value="19200">19200</option>
+                <option value="14400">14400</option>
+                <option value="9600">9600</option>
+            </OptionValues>
+        </serialspeed>
+        <serialusb type="BooleanField"/>
+        <primaryconsole type="OptionField">
+            <OptionValues>
+                <video>video</video>
+                <serial>serial</serial>
+                <efi>efi</efi>
+                <null>null</null>
+            </OptionValues>
+        </primaryconsole>
+        <secondaryconsole type="OptionField">
+            <OptionValues>
+                <video>video</video>
+                <serial>serial</serial>
+                <efi>efi</efi>
+                <null>null</null>
+            </OptionValues>
+        </secondaryconsole>
+        <autologout type="IntegerField">
+            <MinimumValue>1</MinimumValue>
+        </autologout>
+        <deployment type="OptionField">
+            <OptionValues>
+                <development>development</development>
+            </OptionValues>
+        </deployment>
+        <sudo_allow_wheel type="OptionField">
+            <OptionValues>
+                <option value="1">ask for password</option>
+                <option value="2">no password</option>
+            </OptionValues>
+        </sudo_allow_wheel>
+        <sudo_allow_group type="GroupNameField"/>
+        <user_allow_gen_token type="GroupNameField">
+            <Multiple>Y</Multiple>
+        </user_allow_gen_token>
+        <!-- Firewall: Settings: Advanced -->
+        <disablefilter type="BooleanField"/>
+        <optimization type="OptionField">
+            <Required>Y</Required>
+            <Default>normal</Default>
+            <OptionValues>
+                <normal>normal</normal>
+                <high-latency>high-latency</high-latency>
+                <aggressive>aggressive</aggressive>
+                <conservative>conservative</conservative>
+            </OptionValues>
+        </optimization>
+        <state-policy type="BooleanField"/>
+        <maximumstates type="IntegerField">
+            <MinimumValue>1</MinimumValue>
+        </maximumstates>
+        <maximumfrags type="IntegerField">
+            <MinimumValue>1</MinimumValue>
+        </maximumfrags>
+        <maximumtableentries type="IntegerField">
+            <MinimumValue>1</MinimumValue>
+        </maximumtableentries>
+        <adaptivestart type="IntegerField">
+            <MinimumValue>0</MinimumValue>
+        </adaptivestart>
+        <adaptiveend type="IntegerField">
+            <MinimumValue>0</MinimumValue>
+        </adaptiveend>
+        <aliasesresolveinterval type="IntegerField">
+            <MinimumValue>1</MinimumValue>
+        </aliasesresolveinterval>
+        <checkaliasesurlcert type="BooleanField"/>
+        <disablereplyto type="BooleanField"/>
+        <schedule_states type="BooleanField"/>
+        <skip_rules_gw_down type="BooleanField"/>
+        <lb_use_sticky type="BooleanField"/>
+        <srctrack type="IntegerField">
+            <MinimumValue>1</MinimumValue>
+        </srctrack>
+        <pf_share_forward type="BooleanField"/>
+        <pf_disable_force_gw type="BooleanField"/>
+        <keepcounters type="BooleanField"/>
+        <pfdebug type="OptionField">
+            <OptionValues>
+                <none>none</none>
+                <urgent>urgent</urgent>
+                <misc>misc</misc>
+                <loud>loud</loud>
+            </OptionValues>
+        </pfdebug>
+        <syncookies type="OptionField">
+            <OptionValues>
+                <always>always</always>
+                <adaptive>adaptive</adaptive>
+            </OptionValues>
+        </syncookies>
+        <syncookies_adaptstart type="IntegerField">
+            <MinimumValue>0</MinimumValue>
+            <MaximumValue>99</MaximumValue>
+        </syncookies_adaptstart>
+        <syncookies_adaptend type="IntegerField">
+            <MinimumValue>0</MinimumValue>
+            <MaximumValue>99</MaximumValue>
+        </syncookies_adaptend>
+        <disablenatreflection type="PresenceField">
+            <Text>yes</Text>
+        </disablenatreflection>
+        <enablebinatreflection type="PresenceField">
+            <Text>yes</Text>
+        </enablebinatreflection>
+        <enablenatreflectionhelper type="PresenceField">
+            <Text>yes</Text>
+        </enablenatreflectionhelper>
+        <no_ipv6_rfc4890_req type="BooleanField"/>
+        <no_port0_block type="BooleanField"/>
+        <no_sshlockout type="BooleanField"/>
+        <no_virusprot type="BooleanField"/>
+        <bogons>
+            <interval type="OptionField">
+                <Required>Y</Required>
+                <Default>monthly</Default>
+                <OptionValues>
+                    <monthly>monthly</monthly>
+                    <weekly>weekly</weekly>
+                    <daily>daily</daily>
+                </OptionValues>
+            </interval>
+        </bogons>
+        <!-- System: Settings: Miscellaneous -->
+        <powerd_enable type="BooleanField"/>
+        <powerd_ac_mode type="OptionField">
+            <Required>Y</Required>
+            <Default>hadp</Default>
+            <OptionValues>
+                <hadp>hadp</hadp>
+                <adp>adp</adp>
+                <min>min</min>
+                <max>max</max>
+            </OptionValues>
+        </powerd_ac_mode>
+        <powerd_battery_mode type="OptionField">
+            <Required>Y</Required>
+            <Default>hadp</Default>
+            <OptionValues>
+                <hadp>hadp</hadp>
+                <adp>adp</adp>
+                <min>min</min>
+                <max>max</max>
+            </OptionValues>
+        </powerd_battery_mode>
+        <powerd_normal_mode type="OptionField">
+            <Required>Y</Required>
+            <Default>hadp</Default>
+            <OptionValues>
+                <hadp>hadp</hadp>
+                <adp>adp</adp>
+                <min>min</min>
+                <max>max</max>
+            </OptionValues>
+        </powerd_normal_mode>
+        <crypto_hardware type="OptionField">
+            <Multiple>Y</Multiple>
+            <OptionValues>
+                <hifn>hifn</hifn>
+                <padlock>padlock</padlock>
+                <qat>qat</qat>
+                <safe>safe</safe>
+            </OptionValues>
+        </crypto_hardware>
+        <thermal_hardware type="OptionField">
+            <OptionValues>
+                <amdtemp>amdtemp</amdtemp>
+                <coretemp>coretemp</coretemp>
+            </OptionValues>
+        </thermal_hardware>
+        <use_mfs_var type="BooleanField"/>
+        <max_mfs_var type="IntegerField">
+            <MinimumValue>1</MinimumValue>
+            <MaximumValue>99</MaximumValue>
+        </max_mfs_var>
+        <use_mfs_tmp type="BooleanField"/>
+        <max_mfs_tmp type="IntegerField">
+            <MinimumValue>1</MinimumValue>
+            <MaximumValue>99</MaximumValue>
+        </max_mfs_tmp>
+        <use_swap_file type="OptionField">
+            <OptionValues>
+                <option value="2048">2048</option>
+            </OptionValues>
+        </use_swap_file>
+        <disablebeep type="BooleanField"/>
+    </items>
+</model>

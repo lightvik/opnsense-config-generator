@@ -1,0 +1,12 @@
+<model>
+    <mount>/</mount>
+    <description>Top level settings without a page of their own (src/etc/inc/authgui.inc, filter.inc)</description>
+    <items>
+        <theme type="StrictTextField">
+            <Default>opnsense</Default>
+        </theme>
+        <filter>
+            <bypassstaticroutes type="BooleanField"/>
+        </filter>
+    </items>
+</model>
