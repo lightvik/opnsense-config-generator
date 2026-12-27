@@ -25,7 +25,7 @@ config.yaml.j2 → template.py → yaml_loader.py → schema.py → prepare.py �
 | `document.py` | проверенные данные: значения полей и списки записей с путями в YAML для сообщений |
 | `prepare.py` | то, что иначе заполнил бы веб-интерфейс: UUID, номера, хеши, задание продления ACME |
 | `references.py` | заменяет имена на UUID, `refid` или uid и сообщает о битых ссылках |
-| `checks/` | правила между полями. `constraints.py` выполняет `<Constraints>` моделей, `advice.py` выдаёт предупреждения |
+| `checks/` | правила между полями. `constraints.py` выполняет `<Constraints>` моделей, `advice.py` и `plugin_advice.py` выдают предупреждения |
 | `writer.py` | `Document` → XML: точка монтирования, версия модели, булевы значения |
 | `describe.py` | команда `schema` |
 | `legacy_models/` | модели в формате OPNsense для разделов, у которых её нет |
@@ -57,6 +57,10 @@ config.yaml.j2 → template.py → yaml_loader.py → schema.py → prepare.py �
 "Cron/Cron": {"jobs.job.origin": HIDDEN},                           # не показывать
 ```
 
+Там же исправлены значения по умолчанию, которые модель сама отвергает (`Rule(default=...)`), их находит
+тест `test_defaults_are_valid`. Записи, на которые OPNsense ссылается через запятую из другого списка
+(правила `ip_acl` в Nginx), в YAML вложены друг в друга: пары перечислены в `EMBEDDED`.
+
 Если поле переименовано или исчезло, добавьте подсказку в `MOVED`.
 
 ## Как добавить раздел или плагин
@@ -72,7 +76,11 @@ config.yaml.j2 → template.py → yaml_loader.py → schema.py → prepare.py �
    проверки при импорте файла.
 6. Найдите, кто читает раздел: шаблоны `service/templates`, `plugins.inc.d/*.inc`, `src/etc/inc`.
    Поля, которые заполняет веб-интерфейс, должен заполнить `prepare.py`.
-7. Добавьте пример в `docs/full_config.yaml.j2` (этого требует тест) и обновите справочник.
+7. Добавьте пример в `docs/plugins_config.yaml.j2`, для раздела самой OPNsense в
+   `docs/full_config.yaml.j2` (этого требует тест), вариант с одними обязательными полями в
+   `tests/plugins_required.yaml.j2`, и обновите справочник.
+8. Если настройки читает программа, которая умеет их проверять, добавьте её в
+   `tests/opnsense/services.py`.
 
 Обновить `docs/reference.md`:
 
@@ -97,9 +105,12 @@ ruff check . && ruff format --check . && mypy opnsense_config_generator scripts 
   XML: элемент существует, значение `OptionField` допустимо, обязательные поля заполнены, версия и
   UUID на месте. Через неё проходят все примеры из `docs`.
 - `tests/opnsense` это образ Docker, в котором примеры проходят через штатные `run_migrations.php` и
-  `run_validations.php` OPNsense, а созданные ею настройки служб через `named-checkconf`,
-  `unbound-checkconf`, `hostapd` и `wpa_supplicant`. Команды указаны в начале
-  `tests/opnsense/Dockerfile`. Туда же можно подать свой `config.xml`.
+  `run_validations.php` OPNsense, а созданные ею настройки служб читают сами программы:
+  `named-checkconf`, `haproxy -c`, `nginx -t`, `vtysh -C` и другие из `tests/opnsense/services.py`.
+  Команды указаны в начале `tests/opnsense/Dockerfile`. Туда же можно подать свой `config.xml`.
+
+Кроме примеров из `docs` обе проверки проходит `tests/plugins_required.yaml.j2`: все плагины, у
+которых заданы только обязательные поля. Он находит шаблоны, которые не справляются с пустыми.
 
 OPNsense запускает валидацию только при сохранении из веб-интерфейса. На готовой системе её можно
 выполнить вручную:
