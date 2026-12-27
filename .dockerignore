@@ -1,0 +1,7 @@
+# В образ попадает только нужное, а не конфигурации и секреты из рабочего каталога
+*
+!requirements.txt
+!pyproject.toml
+!opnsense_config_generator
+!opnsense_reference
+**/__pycache__
