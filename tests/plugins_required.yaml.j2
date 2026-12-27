@@ -1,0 +1,146 @@
+# Every plugin with nothing but the fields it insists on: the templates of OPNsense and the services
+# have to cope with everything else being unset.
+{%- set secrets = load_yaml(env.get('SECRETS_FILE', 'secrets.yaml')) %}
+system:
+  hostname: fw
+  domain: example.com
+  webgui: {port: 8443, disablehttpredirect: true}
+  firmware:
+    plugins:
+      [os-apcupsd, os-c-icap, os-caddy, os-clamav, os-cloudflared, os-crowdsec, os-ddclient,
+       os-freeradius, os-frr, os-haproxy, os-igmp-proxy, os-isc-dhcp, os-lldpd, os-maltrail,
+       os-mdns-repeater, os-net-snmp, os-netbird, os-netdata, os-nextcloud-backup, os-nginx,
+       os-node_exporter, os-ntopng, os-nut, os-openconnect, os-postfix, os-redis, os-relayd,
+       os-rfc2136, os-rspamd, os-sftp-backup, os-squid, os-stunnel, os-tailscale, os-tayga,
+       os-telegraf, os-tinc, os-tor, os-upnp, os-wazuh-agent, os-zabbix8-proxy, os-zerotier]
+  users: [{name: root, password: example}]
+interfaces:
+  wan: {if: vtnet0, ipaddr: 203.0.113.2/24}
+  lan: {if: vtnet1, ipaddr: 192.0.2.1/25, ipaddrv6: "2001:db8:1::1/64"}
+certs:
+  ca: [{description: CA, crt: {{ secrets.ca_crt | tojson }}}]
+  cert:
+    - description: Web
+      caref: CA
+      crt: {{ secrets.server_crt | tojson }}
+      prv: {{ secrets.server_key | tojson }}
+
+haproxy:
+  enabled: true
+  frontends:
+    - {name: http, bind: ["192.0.2.1:80"], default_backend: web}
+    - {name: tcp, bind: ["192.0.2.1:81"], mode: tcp}
+  backends: [{name: web, linked_servers: [web]}, {name: empty}]
+  servers: [{name: web, address: 192.0.2.9}]
+caddy:
+  enabled: true
+  reverseproxy:
+    reverse: [{from_domain: www.example.com}]
+    handle: [{reverse: www.example.com, to_domain: [192.0.2.9]}]
+nginx:
+  enabled: true
+  upstream_server: [{description: web, server: 192.0.2.9, port: 80, priority: 1}]
+  upstream: [{description: web, serverentries: [web]}]
+  location: [{description: all, urlpattern: /, upstream: web}]
+  http_server: [{servername: [www.example.com], listen_http_address: ["8081"], locations: [all]}]
+  stream_server: [{listen_address: ["8082"], upstream: web}]
+squid: {enabled: true, forward: {interfaces: [lan]}}
+c_icap: {enabled: true}
+relayd:
+  enabled: true
+  host: [{name: web, address: 192.0.2.9}]
+  table: [{name: web, hosts: [web]}]
+  tablecheck: [{name: ping}]
+  virtualserver:
+    - name: web
+      listen_address: 192.0.2.1
+      listen_startport: 83
+      transport_table: web
+      transport_tablecheck: ping
+stunnel:
+  enabled: true
+  services:
+    - accept_address: 192.0.2.1
+      accept_port: 8444
+      connect_address: 192.0.2.9
+      connect_port: 80
+      servercert: Web
+
+frr:
+  enabled: true
+  bgp: {enabled: true, asnumber: 64512, neighbors: [{address: 192.0.2.9, remoteas: 64513}]}
+  ospf:
+    enabled: true
+    networks: [{ipaddr: 192.0.2.0, netmask: 25, area: 0.0.0.0}]
+    areas: [{id: 0.0.0.0}]
+  ospf6:
+    enabled: true
+    routerid: 192.0.2.1
+    interfaces: [{interfacename: lan, area: 0.0.0.0}]
+    areas: [{id: 0.0.0.0}]
+  rip: {enabled: true}
+  bfd: {enabled: true, neighbors: [{address: 192.0.2.9}]}
+  static: {enabled: true, routes: [{network: 198.51.100.0/24, interfacename: lan}]}
+upnp: {enabled: true, enable_upnp: true, ext_iface: wan, iface_array: lan}
+mdns_repeater: {enabled: true, interfaces: [wan, lan]}
+igmp_proxy: [{ifname: wan, type: upstream}]
+tayga: {enabled: true}
+isc_dhcp:
+  dhcp4: {lan: {enabled: true, range: {from: 192.0.2.50, to: 192.0.2.60}}}
+  dhcp6: {lan: {enabled: true}}
+
+tailscale: {enabled: true}
+zerotier: {enabled: true}
+netbird: {enabled: true}
+tinc:
+  networks:
+    - name: office
+      hostname: fw
+      intaddress: 198.51.100.1/24
+      subnet: 192.0.2.0/25
+      privkey: {{ secrets.tinc_private_key | tojson }}
+      pubkey: {{ secrets.tinc_public_key | tojson }}
+openconnect: {enabled: true, server: vpn.example.com, user: fw, password: example}
+cloudflared: {enabled: true, token: example}
+
+ddclient:
+  enabled: true
+  accounts: [{service: cloudflare, hostnames: fw.example.com, checkip: if, interface: wan}]
+rfc2136:
+  - {interface: wan, host: fw.example.com, keyname: fw, keydata: ZXhhbXBsZQ==, server: 192.0.2.9}
+freeradius:
+  enabled: true
+  users: [{username: user, password: example}]
+  clients: [{name: switch, ip: 192.0.2.9, secret: example}]
+  proxy:
+    homeservers: [{name: office, secret: example, ipaddr: 192.0.2.9}]
+    homeserverpools: [{name: office, homeservers: [office]}]
+    realms: [{name: office, auth_pool: office}]
+
+crowdsec: {agent_enabled: true, lapi_enabled: true, firewall_bouncer_enabled: true}
+clamav: {enabled: true, fc_enabled: true}
+maltrail: {adminpassword: example, server: {enabled: true}, sensor: {enabled: true}}
+wazuh_agent: {enabled: true, server_address: 192.0.2.9}
+tor: {enabled: true, control_port: ''}
+
+telegraf: {enabled: true}
+node_exporter: {enabled: true}
+net_snmp: {enabled: true}
+netdata: {enabled: true}
+ntopng: {enabled: true, interface: [lan]}
+redis: {enabled: true}
+lldpd: {enabled: true}
+zabbix_proxy: {enabled: true, server: 192.0.2.9}
+
+postfix: {enabled: true}
+rspamd: {enabled: true}
+nut:
+  enable: true
+  account: {admin_password: example, mon_password: example}
+  usbhid: {enable: true}
+apcupsd: {enabled: true}
+nextcloud_backup: {enabled: true, url: 'https://cloud.example.com', user: fw, password: example}
+sftp_backup:
+  enabled: true
+  url: sftp://fw@192.0.2.9/backup
+  privkey: {{ secrets.tinc_private_key | tojson }}
