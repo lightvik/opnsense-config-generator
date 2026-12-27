@@ -7,60 +7,49 @@
 
 ## Описание
 
-Генерирует `config.xml` для OPNsense из Jinja2-шаблона. Один раз отредактировать файл,
-получить готовый XML для импорта — без ручной настройки через веб-интерфейс.
+Генерирует `config.xml` для OPNsense из одного файла YAML с шаблонами Jinja2. Готовый файл
+импортируется в систему или кладётся в образ, настраивать её через веб-интерфейс не нужно.
 
-Целевая версия: **OPNsense 26.1**
-
-## Версионирование
-
-Тег релиза содержит обе версии: `opnsense-{OPNSENSE_VERSION}_{TOOL_VERSION}`.
-
-- При обновлении до новой версии OPNsense — обновляется `OPNSENSE_VERSION` в `version.py` и создаётся новый тег.
-- При изменениях только в инструменте — инкрементируется `TOOL_VERSION`, `OPNSENSE_VERSION` не меняется.
-
-## Как это работает
+Целевая версия: **OPNsense 26.7.11**. Формат и проверки построены на моделях самой OPNsense этой
+версии, поэтому ошибки видны до импорта, а не после:
 
 ```text
-config.yaml.j2  →  (Jinja2 render)  →  build/config.yaml  →  (XML builder)  →  build/config.xml
+$ opnsense-config-generator render
+3 error(s), config.xml was not written:
+  system.webgui.ssl_certref: unknown certificate 'Web'; none are defined
+  filter.rules[0].source.network: 'internal_network' is no address, network, interface or alias; did you mean 'internal_networks'?
+  filter.rules[1].interface: unknown interface 'opt5'; expected one of: lan, wan
 ```
 
-1. Отредактируйте `config.yaml.j2` в корне рабочей директории
-2. Запустите генератор
-3. Импортируйте `build/config.xml` в OPNsense:
-   **System → Configuration → Backups → Restore**
-
-## Создание VM-образа с packer-opnsense
-
-Сгенерированный `build/config.xml` можно использовать напрямую в
-[packer-opnsense](https://github.com/lightvik/packer-opnsense) — Packer-шаблоне,
-который автоматически устанавливает OPNsense в `qcow2`-образ через QEMU/KVM.
-
-Полный pipeline:
-
-```text
-config.yaml.j2  →  build/config.xml  →  output/opnsense.qcow2
-                (opnsense-config-generator)  (packer-opnsense)
-```
-
-## Использование
-
-### Docker (Ожидаемый способ использования)
+## Быстрый старт
 
 ```bash
-docker run \
-  --rm \
-  --volume "$(pwd):/work" \
+curl -O https://raw.githubusercontent.com/lightvik/opnsense-config-generator/master/docs/minimal_config.yaml.j2
+mv minimal_config.yaml.j2 config.yaml.j2         # поправьте под свою сеть
+
+docker run --rm --volume "$(pwd):/work" --env ROOT_PASSWORD \
   ghcr.io/lightvik/opnsense-config-generator:latest
 ```
 
-С явными путями:
+Результат: `build/config.xml`. Импорт: **System → Configuration → Backups → Restore**.
+
+Чтобы получить готовый образ виртуальной машины, передайте файл в
+[packer-opnsense](https://github.com/lightvik/packer-opnsense): он установит OPNsense в `qcow2` через
+QEMU/KVM.
+
+## Использование
+
+```text
+config.yaml.j2 → Jinja2 → build/config.yaml → проверка → build/config.xml
+```
+
+### Docker
+
+Рабочий каталог контейнера: `/work`. Файлы создаются от имени `root`, если не добавить
+`--user "$(id -u):$(id -g)"`.
 
 ```bash
-docker run \
-  --rm \
-  --volume "$(pwd):/work" \
-  ghcr.io/lightvik/opnsense-config-generator:latest render \
+docker run --rm --volume "$(pwd):/work" ghcr.io/lightvik/opnsense-config-generator:latest render \
   --template config.yaml.j2 \
   --intermediate build/config.yaml \
   --output build/config.xml
@@ -68,112 +57,136 @@ docker run \
 
 ### Локально
 
-Требуется **Python 3.12+**.
+Нужен **Python 3.12+**.
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate
+. .venv/bin/activate
 pip install -r requirements.txt
 pip install -e .
 
 opnsense-config-generator render
 ```
 
-### Параметры команды `render`
+### Команды
 
-| Параметр         | По умолчанию        | Описание                         |
-|------------------|---------------------|----------------------------------|
-| `--template`     | `config.yaml.j2`    | Jinja2-шаблон                    |
-| `--intermediate` | `build/config.yaml` | Промежуточный YAML (для отладки) |
-| `--output`       | `build/config.xml`  | Итоговый config.xml              |
+| Команда | Описание |
+|---------|----------|
+| `render` | создать `config.xml` |
+| `schema [раздел]` | показать все ключи раздела, их типы и значения по умолчанию |
+
+| Параметр `render` | По умолчанию        | Описание                         |
+|-------------------|---------------------|----------------------------------|
+| `--template`      | `config.yaml.j2`    | шаблон Jinja2                    |
+| `--intermediate`  | `build/config.yaml` | готовый YAML, удобен для отладки |
+| `--output`        | `build/config.xml`  | итоговый `config.xml`            |
+
+Код возврата 1 означает ошибку, `config.xml` при этом не меняется. Проверка идёт этапами: сначала
+ключи и значения, затем ссылки, затем сочетания параметров, поэтому после исправления могут найтись
+следующие ошибки. Предупреждения (`warning:`)
+сообщают о настройках, которые OPNsense примет, но они ни на что не повлияют.
+
+**Оба файла в `build/` содержат хеши паролей, закрытые ключи и общие секреты.** Они создаются с
+правами 0600, не храните их в git.
 
 ## Шаблон
 
-Рабочий шаблон — `config.yaml.j2` в текущей директории. Создайте его на основе
-документации ниже.
-
-Справочная документация:
-
-| Файл                          | Описание                                                |
-| ----------------------------- | ------------------------------------------------------- |
-| `docs/minimal_config.yaml.j2` | Конфигурация по умолчанию                               |
-| `docs/full_config.yaml.j2`    | Все секции со всеми параметрами и примерами             |
+| Файл | Что в нём |
+|------|-----------|
+| [`docs/minimal_config.yaml.j2`](docs/minimal_config.yaml.j2) | заготовка: WAN, LAN, DHCP, DNS |
+| [`docs/full_config.yaml.j2`](docs/full_config.yaml.j2) | все разделы с примерами и пояснениями |
+| [`docs/examples/carp-pair`](docs/examples/carp-pair/README.md) | пара с CARP, BIND, OpenVPN и синхронизацией |
+| [`docs/reference.md`](docs/reference.md) | все ключи с типами и значениями по умолчанию |
+| [`docs/migration.md`](docs/migration.md) | переход с версии 1.x |
 
 ### Возможности Jinja2
 
 ```yaml
 # Переменные окружения
-hostname: {{ env.MY_HOSTNAME | default('fw01') }}
+hostname: {{ env.get('MY_HOSTNAME', 'fw') }}
 
-# Загрузка внешнего YAML (например, секреты)
-{% set sec = load_yaml('/etc/opnsense-secrets.yaml') %}
-password: {{ sec.admin_password }}
+# Секреты из отдельного файла
+{% set secrets = load_yaml('secrets.yaml') %}
+password: "{{ secrets.root_password_hash }}"
 
-# Условия
-{% if env.get('ENABLE_SSH') == '1' %}
-ssh:
-  enabled: true
-{% endif %}
+# Многострочные значения: ключи и сертификаты
+prv: {{ secrets.server_key | tojson }}
 ```
 
-## Поддерживаемые секции
+Обращение к несуществующей переменной или ключу даёт ошибку, а не пустую строку. Файлы ищутся
+относительно текущего каталога. Все секреты для примеров создаёт `docs/make-secrets.sh`.
 
-| Секция | Описание |
-| --- | --- |
-| `system` | Hostname, DNS, NTP, пользователи, группы, WebGUI, SSH |
-| `interfaces` | WAN, LAN, OPT-интерфейсы (static / DHCP / PPPoE) |
-| `vlans` | 802.1Q VLAN |
-| `bridges` | Bridge-интерфейсы |
-| `laggs` | Link aggregation (LACP / failover) |
-| `gateways` | Определения шлюзов |
-| `staticroutes` | Статические маршруты |
-| `aliases` | Алиасы фаервола (host / network / port / URL) |
-| `certs` | CA и TLS-сертификаты |
-| `filter` | Правила фаервола |
-| `nat` | Outbound NAT, port forwarding, 1:1 NAT |
-| `unbound` | DNS-резолвер, host overrides, domain overrides |
-| `dnsmasq` | Лёгкий DNS/DHCP (dnsmasq) |
-| `ntpd` | NTP-сервер |
-| `wireguard` | WireGuard VPN |
-| `openvpn` | OpenVPN (сервер и клиент) |
-| `ipsec` | IPsec / IKEv2 |
-| `syslog` | Удалённый syslog |
-| `cron` | Задачи по расписанию |
-| `monit` | Мониторинг сервисов (Monit) |
-| `trafficshaper` | Traffic shaping (HFSC / PRIQ / FAIRQ) |
-| `radvd` | Router Advertisement (IPv6) |
-| `kea` | Kea DHCP (v4 / v6) |
-| `acme_client` | ACME / Let's Encrypt сертификаты |
-| `bind` | BIND DNS-сервер |
-| `chrony` | Chrony NTP |
-| `qemu_guest_agent` | QEMU Guest Agent |
-| `git_backup` | Резервное копирование конфига в Git |
+### Формат YAML
+
+- **Ключи** называются как поля OPNsense в `snake_case`. Неизвестный ключ считается ошибкой.
+- **Ссылки пишутся по имени**: интерфейс (`lan`), алиас, шлюз, сертификат, категория, канал шейпера,
+  пользователь. UUID и `refid` генератор подставляет сам и сообщает, если записи с таким именем нет.
+- **Незаданное** получает значение по умолчанию OPNsense. Пустое значение (`key:`) равно незаданному.
+- **Списки** можно писать одним значением: `interface: lan` вместо `interface: [lan]`.
+- **Адрес с префиксом** пишется слитно: `ipaddr: 192.0.2.1/24`.
+- **Источник и назначение** в правилах: `source: lan` или
+  `destination: {network: 192.0.2.5, port: https, invert: false}`.
+- **Порядок правил** в файле сохраняется, `sequence` нужен, только чтобы его изменить.
+- **Повторный запуск** с теми же данными даёт тот же файл байт в байт.
+
+### Значения по умолчанию, о которых стоит знать
+
+- **Консоль требует входа.** OPNsense без параметра `disableconsolemenu` открывает на консоли меню с
+  правами `root` без пароля. Генератор включает этот параметр, если явно не указать
+  `system.disableconsolemenu: false`.
+- **SSH выключен**, а после `ssh.enabled: true` принимает только ключи и не пускает `root`.
+  Пользователю для входа нужны `authorized_keys`, `shell` и группа с правом `page-all`. Пользователь
+  без `password` по паролю войти не может.
+- **Имена системных учётных записей FreeBSD** (`operator`, `www`, `bind` и другие) запрещены:
+  OPNsense не смогла бы создать такого пользователя.
+- **Плагины импорт не устанавливает.** `system.firmware.plugins` только записывает их список. Поставьте
+  пакеты при сборке образа или на готовой системе: **System → Firmware → Plugins** покажет
+  недостающие и предложит установить их.
+- **Списки блокировки DNS** (Unbound, BIND, dnscrypt-proxy) OPNsense скачивает только по заданию
+  `cron`, генератор предупредит, если его нет.
+
+## Поддерживаемые разделы
+
+| Раздел | Описание |
+|--------|----------|
+| **Система** | |
+| `system` | имя узла, DNS, консоль, веб-интерфейс, SSH, пользователи, группы, серверы входа (RADIUS, LDAP, TOTP), пакеты |
+| `tunables` | параметры ядра (`sysctl`) |
+| `certs` | центры сертификации, сертификаты, списки отзыва |
+| `cron`, `syslog`, `monit` | задания, удалённый журнал, наблюдение за службами |
+| `netflow`, `system_health`, `hostwatch` | сбор статистики и обнаружение узлов |
+| **Сеть** | |
+| `interfaces`, `interface_groups`, `interface_settings` | назначение и адреса интерфейсов |
+| `vlans`, `laggs`, `bridges`, `ppps`, `wireless` | VLAN и QinQ, LACP, мосты, PPPoE, Wi-Fi |
+| `gifs`, `gres`, `vxlans`, `loopbacks`, `taps` | туннели и виртуальные устройства |
+| `virtualip`, `hasync` | CARP, дополнительные адреса, синхронизация пары |
+| `gateways`, `gateway_groups`, `staticroutes` | шлюзы, резервирование каналов, маршруты |
+| `neighbors`, `radvd` | статические записи ARP/NDP, объявления маршрутизатора |
+| **Межсетевой экран** | |
+| `filter`, `nat` | правила, исходящий NAT, порт-форвард, 1:1, NPTv6 |
+| `aliases`, `geoip`, `categories`, `schedules` | алиасы, GeoIP, метки, расписания |
+| `trafficshaper` | ограничение скорости |
+| **Службы** | |
+| `unbound`, `dnsmasq` | DNS |
+| `kea`, `dhcrelay` | DHCP |
+| `ntpd` | время |
+| `openvpn`, `ipsec`, `wireguard` | VPN |
+| **Плагины** | |
+| `acme_client` | сертификаты Let's Encrypt (`os-acme-client`) |
+| `bind` | BIND (`os-bind`) |
+| `chrony` | Chrony (`os-chrony`) |
+| `dnscrypt_proxy` | dnscrypt-proxy (`os-dnscrypt-proxy`) |
+| `git_backup` | копия настроек в git (`os-git-backup`) |
+| `qemu_guest_agent` | агент QEMU (`os-qemu-guest-agent`) |
+| `zabbix_agent` | агент Zabbix (`os-zabbix8-agent`, `74`, `7`, `6`) |
+
+## Версии
+
+Тег релиза содержит обе версии: `opnsense-<версия OPNsense>_v<версия инструмента>`, например
+`opnsense-26.7.11_v2.0.0`. Для другой версии OPNsense берите образ Docker с её тегом: разделы и поля
+меняются даже между исправительными выпусками.
 
 ## Разработка
 
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements-dev.txt
-pip install -e .
-
-ruff check .
-ruff format --check .
-mypy opnsense_config_generator
-pytest
-```
-
-Обновить ожидаемые снимки тестов после изменений:
-
-```bash
-pytest --update-snapshots
-```
-
-## Обновление референсных файлов OPNsense
-
-```bash
-python scripts/sync_opnsense_reference.py
-```
-
-Скачивает `config.xml.sample` и MVC-модели для зафиксированной версии OPNsense из GitHub.
-Версия зафиксирована в `opnsense_config_generator/version.py`.
+Устройство кода, проверки и обновление до новой версии OPNsense описаны в
+[docs/development.md](docs/development.md).
