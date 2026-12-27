@@ -1,4 +1,5 @@
-{#- Все разделы, которые умеет opnsense-config-generator, на одной вымышленной системе.
+{#- Все разделы самой OPNsense и часть плагинов на одной вымышленной системе. Остальные плагины
+    показывает docs/plugins_config.yaml.j2.
 
     sh docs/make-secrets.sh                    # один раз, создаёт secrets.yaml
     opnsense-config-generator render --template docs/full_config.yaml.j2 --output build/config.xml

@@ -41,6 +41,8 @@ SECTIONS = (
     Section("system.users", "Auth/User"),
     Section("system.authservers", "Legacy/AuthServer"),
     Section("git_backup", "Backup/GitSettings"),
+    Section("nextcloud_backup", "Backup/NextcloudSettings"),
+    Section("sftp_backup", "Backup/SftpSettings"),
     Section("certs.ca", "Trust/Ca"),
     Section("certs.cert", "Trust/Cert"),
     Section("certs.crl", "Legacy/Crl"),
@@ -114,6 +116,86 @@ SECTIONS = (
     Section("dnscrypt_proxy.whitelists", "Dnscryptproxy/Whitelist"),
     Section("dnscrypt_proxy.dnsbl", "Dnscryptproxy/Dnsbl"),
     Section("acme_client", "AcmeClient/AcmeClient"),
+    Section("haproxy", "HAProxy/HAProxy"),
+    Section("caddy", "Caddy/Caddy"),
+    Section("nginx", "Nginx/Nginx"),
+    Section("squid", "Proxy/Proxy"),
+    Section("c_icap", "CICAP/General"),
+    Section("c_icap.antivirus", "CICAP/Antivirus"),
+    Section("relayd", "Relayd/Relayd"),
+    Section("stunnel", "Stunnel/Stunnel"),
+    Section("frr", "Quagga/General"),
+    Section("frr.bgp", "Quagga/BGP"),
+    Section("frr.ospf", "Quagga/OSPF"),
+    Section("frr.ospf6", "Quagga/OSPF6"),
+    Section("frr.rip", "Quagga/RIP"),
+    Section("frr.bfd", "Quagga/BFD"),
+    Section("frr.static", "Quagga/STATICd"),
+    Section("upnp", "Legacy/Miniupnpd"),
+    Section("mdns_repeater", "MDNSRepeater/MDNSRepeater"),
+    Section("igmp_proxy", "Legacy/IgmpProxy"),
+    Section("tayga", "Tayga/General"),
+    Section("tayga.static_mappings", "Tayga/StaticMapping"),
+    Section("isc_dhcp.dhcp4", "Legacy/Dhcpd"),
+    Section("isc_dhcp.dhcp6", "Legacy/Dhcpdv6"),
+    Section("tailscale", "Tailscale/Settings"),
+    Section("tailscale.authentication", "Tailscale/Authentication"),
+    Section("zerotier", "Zerotier/Zerotier"),
+    Section("netbird", "Netbird/Settings"),
+    Section("netbird.authentication", "Netbird/Authentication"),
+    Section("tinc", "Tinc/Tinc"),
+    Section("openconnect", "Openconnect/General"),
+    Section("cloudflared", "Cloudflared/Cloudflared"),
+    Section("ddclient", "DynDNS/DynDNS"),
+    Section("rfc2136", "Legacy/Rfc2136"),
+    Section("freeradius", "Freeradius/General"),
+    Section("freeradius.users", "Freeradius/User"),
+    Section("freeradius.clients", "Freeradius/Client"),
+    Section("freeradius.eap", "Freeradius/Eap"),
+    Section("freeradius.ldap", "Freeradius/Ldap"),
+    Section("freeradius.ldap_groups", "Freeradius/Ldapgroup"),
+    Section("freeradius.avpairs", "Freeradius/Avpair"),
+    Section("freeradius.proxy", "Freeradius/Proxy"),
+    Section("freeradius.dhcp", "Freeradius/Dhcp"),
+    Section("freeradius.leases", "Freeradius/Lease"),
+    Section("crowdsec", "CrowdSec/General"),
+    Section("clamav", "ClamAV/General"),
+    Section("clamav.urls", "ClamAV/Url"),
+    Section("maltrail", "Maltrail/General"),
+    Section("maltrail.server", "Maltrail/Server"),
+    Section("maltrail.sensor", "Maltrail/Sensor"),
+    Section("wazuh_agent", "WazuhAgent/WazuhAgent"),
+    Section("tor", "Tor/General"),
+    Section("tor.relay", "Tor/Relay"),
+    Section("tor.exit_policies", "Tor/ACLExitPolicy"),
+    Section("tor.socks_policies", "Tor/ACLSocksPolicy"),
+    Section("tor.hidden_services", "Tor/HiddenService"),
+    Section("tor.hidden_service_acls", "Tor/HiddenServiceACL"),
+    Section("telegraf", "Telegraf/General"),
+    Section("telegraf.input", "Telegraf/Input"),
+    Section("telegraf.output", "Telegraf/Output"),
+    Section("telegraf.keys", "Telegraf/Key"),
+    Section("node_exporter", "NodeExporter/General"),
+    Section("net_snmp", "Netsnmp/General"),
+    Section("net_snmp.users", "Netsnmp/User"),
+    Section("netdata", "Netdata/General"),
+    Section("ntopng", "Ntopng/General"),
+    Section("lldpd", "Lldpd/General"),
+    Section("zabbix_proxy", "Zabbixproxy/General"),
+    Section("postfix", "Postfix/General"),
+    Section("postfix.antispam", "Postfix/Antispam"),
+    Section("postfix.domains", "Postfix/Domain"),
+    Section("postfix.recipients", "Postfix/Recipient"),
+    Section("postfix.recipient_bccs", "Postfix/Recipientbcc"),
+    Section("postfix.senders", "Postfix/Sender"),
+    Section("postfix.sender_bccs", "Postfix/Senderbcc"),
+    Section("postfix.sender_canonicals", "Postfix/Sendercanonical"),
+    Section("postfix.header_checks", "Postfix/Headerchecks"),
+    Section("postfix.addresses", "Postfix/Address"),
+    Section("rspamd", "Rspamd/RSpamd"),
+    Section("nut", "Nut/Nut"),
+    Section("apcupsd", "Apcupsd/Apcupsd"),
+    Section("redis", "Redis/Redis"),
 )
 
 # Written even when the YAML file does not mention them. The boot process relies on their values.
@@ -144,6 +226,52 @@ PLUGINS: dict[str, tuple[str, ...]] = {
     "bind": ("os-bind",),
     "dnscrypt_proxy": ("os-dnscrypt-proxy",),
     "acme_client": ("os-acme-client",),
+    "haproxy": ("os-haproxy",),
+    "caddy": ("os-caddy",),
+    "nginx": ("os-nginx",),
+    "squid": ("os-squid",),
+    "c_icap": ("os-c-icap",),
+    "relayd": ("os-relayd",),
+    "stunnel": ("os-stunnel",),
+    "frr": ("os-frr",),
+    "upnp": ("os-upnp",),
+    "mdns_repeater": ("os-mdns-repeater",),
+    "igmp_proxy": ("os-igmp-proxy",),
+    "tayga": ("os-tayga",),
+    "isc_dhcp": ("os-isc-dhcp",),
+    "tailscale": ("os-tailscale",),
+    "zerotier": ("os-zerotier",),
+    "netbird": ("os-netbird",),
+    "tinc": ("os-tinc",),
+    "openconnect": ("os-openconnect",),
+    "cloudflared": ("os-cloudflared",),
+    "ddclient": ("os-ddclient",),
+    "rfc2136": ("os-rfc2136",),
+    "freeradius": ("os-freeradius",),
+    "crowdsec": ("os-crowdsec",),
+    "clamav": ("os-clamav",),
+    "maltrail": ("os-maltrail",),
+    "wazuh_agent": ("os-wazuh-agent",),
+    "tor": ("os-tor",),
+    "telegraf": ("os-telegraf",),
+    "node_exporter": ("os-node_exporter",),
+    "net_snmp": ("os-net-snmp",),
+    "netdata": ("os-netdata",),
+    "ntopng": ("os-ntopng",),
+    "lldpd": ("os-lldpd",),
+    "zabbix_proxy": (
+        "os-zabbix8-proxy",
+        "os-zabbix74-proxy",
+        "os-zabbix7-proxy",
+        "os-zabbix6-proxy",
+    ),
+    "postfix": ("os-postfix",),
+    "rspamd": ("os-rspamd",),
+    "nut": ("os-nut",),
+    "apcupsd": ("os-apcupsd",),
+    "nextcloud_backup": ("os-nextcloud-backup",),
+    "sftp_backup": ("os-sftp-backup",),
+    "redis": ("os-redis",),
 }
 
 
@@ -184,6 +312,8 @@ RULES: dict[str, dict[str, Rule]] = {
     "Legacy/AuthServer": {
         "authserver.caseInSensitiveUsernames": Rule("case_insensitive_usernames"),
     },
+    # the model default 'alert' is no valid choice
+    "Firewall/Alias": {"aliases.alias.type": Rule(required=True, default="")},
     "Core/Firmware": {"plugins": Rule(type="PluginListField")},
     "Core/Tunables": {
         "item.tunable": Rule(required=True),
@@ -311,6 +441,8 @@ RULES: dict[str, dict[str, Rule]] = {
         "userparameters.userparameter.id": HIDDEN,
         "aliases.alias.id": HIDDEN,
     },
+    # the model default is no valid choice, the form shows the first one
+    "Syslog/Syslog": {"destinations.destination.transport": Rule(default="udp4")},
     "Bind/General": {
         # the model default is a key that everybody knows
         "rndcsecret": Rule(required=True, default=""),
@@ -343,6 +475,177 @@ RULES: dict[str, dict[str, Rule]] = {
         "validations.validation.http_haproxyFrontends": HIDDEN,
         "actions.action.id": HIDDEN,
     },
+    "HAProxy/HAProxy": {
+        "frontends.frontend.ssl_clientAuthCAs": Rule("ssl_client_auth_cas"),
+        "frontends.frontend.ssl_clientAuthCRLs": Rule("ssl_client_auth_crls"),
+        "errorfiles.errorfile.code": Rule(default="x503"),  # the model default is no valid choice
+        "general.storeOcsp": HIDDEN,  # replaced by tuning.ocspUpdateEnabled
+        "general.showIntro": Rule(key=None, default="0"),
+        **{
+            f"{items}.id": HIDDEN
+            for items in (
+                "frontends.frontend",
+                "backends.backend",
+                "servers.server",
+                "acls.acl",
+                "luas.lua",
+                "fcgis.fcgi",
+                "errorfiles.errorfile",
+                "mapfiles.mapfile",
+                "groups.group",
+                "users.user",
+                "cpus.cpu",
+                "resolvers.resolver",
+                "mailers.mailer",
+            )
+        },
+        # superseded fields that only the migrations of the plugin still read
+        **{
+            f"healthchecks.healthcheck.{name}": HIDDEN
+            for name in ("force_ssl", "agentPort", "dbUser", "smtpDomain")
+        },
+        **{f"acls.acl.{name}": HIDDEN for name in ("value", "urlparam", "queryBackend")},
+        **{
+            f"actions.action.{name}": HIDDEN
+            for name in (
+                *(
+                    f"http_request_{old}"
+                    for old in (
+                        "auth",
+                        "deny_status",
+                        "redirect",
+                        "lua",
+                        "use_service",
+                        "add_header_name",
+                        "add_header_content",
+                        "set_header_name",
+                        "set_header_content",
+                        "del_header_name",
+                        "replace_header_name",
+                        "replace_header_regex",
+                        "replace_value_name",
+                        "replace_value_regex",
+                        "set_path",
+                        "set_var_scope",
+                        "set_var_name",
+                        "set_var_expr",
+                    )
+                ),
+                *(
+                    f"http_response_{old}"
+                    for old in (
+                        "lua",
+                        "add_header_name",
+                        "add_header_content",
+                        "set_header_name",
+                        "set_header_content",
+                        "del_header_name",
+                        "replace_header_name",
+                        "replace_header_regex",
+                        "replace_value_name",
+                        "replace_value_regex",
+                        "set_status_code",
+                        "set_status_reason",
+                        "set_var_scope",
+                        "set_var_name",
+                        "set_var_expr",
+                    )
+                ),
+                "tcp_request_content_lua",
+                "tcp_request_content_use_service",
+                "tcp_request_inspect_delay",
+                "tcp_response_content_lua",
+                "tcp_response_inspect_delay",
+            )
+        },
+        "maintenance": MERGED,
+        "maintenance.cronjobs.syncCertsCron": HIDDEN,
+        "maintenance.cronjobs.updateOcsp": HIDDEN,  # its configd action no longer exists
+        "maintenance.cronjobs.updateOcspCron": HIDDEN,
+        "maintenance.cronjobs.reloadServiceCron": HIDDEN,
+        "maintenance.cronjobs.restartServiceCron": HIDDEN,
+    },
+    "Proxy/Proxy": {
+        "general.alternateDNSservers": Rule("alternate_dns_servers"),
+        "forward.addACLforInterfaceSubnets": Rule("add_acl_for_interface_subnets"),
+        "forward.acl.remoteACLs": Rule("remote_acls"),
+        "error_pages": MERGED,
+        "error_pages.template": Rule("error_pages_template"),
+        "forward.acl.remoteACLs.UpdateCron": HIDDEN,
+        # the first choice of the form; only used by matches of type date_range and weekday_range
+        **{
+            f"pac.match.{name}_{side}": Rule(default=default)
+            for name, default in (("date", "JAN"), ("weekday", "MON"))
+            for side in ("from", "to")
+        },
+    },
+    "Nginx/Nginx": {
+        "ip_acl.data": Rule("entries"),
+        "ip_acl_item": HIDDEN,
+        "sni_hostname_upstream_map.data": Rule("entries"),
+        "sni_hostname_upstream_map_item": HIDDEN,
+        "ban": HIDDEN,  # filled by the running service
+        "syslog_target.nohostname": Rule(default="0"),
+        "http_server.verify_client": Rule(default="off"),  # the model has "Off", which it refuses
+        "stream_server.verify_client": Rule(default="off"),
+    },
+    "Caddy/Caddy": {
+        "reverseproxy.basicauth.basicauthpass": Rule(type="PasswordField"),
+    },
+    "CICAP/General": {"listenaddress": Rule(type="AddressField")},
+    "Quagga/OSPF": {"interfaces.interface.transmitdelay": HIDDEN},  # never written to frr.conf
+    "Quagga/OSPF6": {"interfaces.interface.transmitdelay": HIDDEN},
+    "Quagga/BFD": {"neighbors.neighbor.address": Rule(type="AddressField")},
+    "Tayga/General": {
+        name: Rule(type="AddressField")
+        for name in ("v4address", "v4destination", "v6address", "v6destination")
+    },
+    "Zerotier/Zerotier": {"apiAccessToken": HIDDEN},  # nothing reads it
+    # the model default is no valid choice, the form shows the first one
+    "Tinc/Tinc": {"networks.network.debuglevel": Rule(default="d0")},
+    "DynDNS/DynDNS": {"accounts.account.checkip": Rule(required=True, default="")},
+    "Openconnect/General": {
+        name: Rule(required=True, default="") for name in ("server", "user", "password")
+    },
+    "ClamAV/General": {"disablecache": HIDDEN},  # nothing reads it
+    "NodeExporter/General": {"interrupts": HIDDEN},  # nothing reads it
+    "Freeradius/General": {"dhcplistenip": Rule(type="AddressField")},
+    "Freeradius/Client": {"clients.client.ip": Rule(required=True)},
+    "Freeradius/Dhcp": {
+        "dhcps.dhcp.netmask": Rule(type="AddressField"),
+        "dhcps.dhcp.gatewayip": Rule(type="AddressField"),
+    },
+    "Freeradius/Proxy": {
+        "homeservers.homeserver.type": Rule(default="auth"),  # the first choice of the form
+        "homeservers.homeserver.ipaddr": Rule(default=""),  # the model has a typo, 172.0.0.1
+        "homeservers.homeserver.ipaddr6": Rule(default=""),
+        "homeservers.homeserver.virtualserver": Rule(default=""),
+    },
+    "Freeradius/Lease": {"leases.lease.ip": Rule(type="AddressField")},
+    "Maltrail/General": {"adminpassword": Rule(type="Sha256PasswordField")},
+    "Tor/General": {
+        "control_port_password_hashed": HIDDEN,
+        "logfilelevel": Rule(default="notice"),  # the model default is no valid choice
+        "sysloglevel": Rule(default="notice"),
+        "client_authentications.client_auth.onion_service": Rule(required=True, default=""),
+        "client_authentications.client_auth.auth_cookie": Rule(required=True, default=""),
+    },
+    "Netsnmp/General": {"listen": Rule(type="AddressField")},
+    "Zabbixproxy/General": {
+        "listenip": Rule(type="AddressField"),
+        "sourceip": Rule(type="AddressField"),
+    },
+    "Postfix/General": {
+        "bind_address": Rule(type="AddressField"),
+        "bind_address6": Rule(type="AddressField"),
+    },
+    "Legacy/Miniupnpd": {"permuser": Rule("acl"), "num_permuser": HIDDEN},
+}
+
+# Lists that OPNsense keeps apart and joins by UUID; in YAML the entries stand where they belong.
+EMBEDDED: Mapping[tuple[str, str], str] = {
+    ("Nginx/Nginx", "ip_acl.data"): "ip_acl_item",
+    ("Nginx/Nginx", "sni_hostname_upstream_map.data"): "sni_hostname_upstream_map_item",
 }
 
 

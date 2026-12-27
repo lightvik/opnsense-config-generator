@@ -14,13 +14,13 @@ from .errors import Issue
 from .fields import separator
 from .reference import FieldSpec, NodeSpec, Option, option_list, port_names
 from .values import (
+    contains_mask,
     is_address_range,
     is_domain,
     is_number,
     is_port,
     is_port_range,
     is_wildcard,
-    matches_mask,
     parse_address,
     parse_network,
     suggest,
@@ -34,7 +34,7 @@ _DEVICE_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_.-]{0,14}")
 _SERIAL_PORT = re.compile(r"/dev/cua[A-Za-z0-9.]+")
 # device names that only exist when the configuration creates them
 _VIRTUAL_DEVICE = re.compile(
-    r"(vlan0|qinq0|lagg|bridge|gif|gre|vxlan|lo|tap|wg|ovpn[sc]|ipsec|pppoe|pptp|l2tp|ppp)[0-9.]+"
+    r"(vlan0|qinq0|lagg|bridge|gif|gre|vxlan|lo|tap|tinc|wg|ovpn[sc]|ipsec|pppoe|pptp|l2tp|ppp)[0-9.]+"
     r"|.+_wlan[0-9]+"
 )
 
@@ -115,6 +115,7 @@ class Names:
         names |= {item["cloneif"] for item in get("Interfaces/Wlan", "clone")}
         names |= {item["if"] for item in get("Legacy/Ppps", "ppp")}
         names |= {f"wg{item['instance']}" for item in get("Wireguard/Server", "servers.server")}
+        names |= {f"tinc{item['id']}" for item in get("Tinc/Tinc", "networks.network")}
         names |= {f"ipsec{item['reqid']}" for item in get("IPsec/Swanctl", "VTIs.VTI")}
         for item in get("OpenVPN/OpenVPN", "Instances.Instance"):
             names.add(f"ovpn{item['role'][:1]}{item['vpnid']}")
@@ -166,7 +167,7 @@ def _interface(names: Names, spec: FieldSpec, item: Item, text: str) -> str:
         known |= set(names.interfaces)
     elif spec.text("AllowDynamic").upper() == "S":
         known |= {name for name, entry in names.interfaces.items() if entry["ipaddr"]}
-    filters = spec.props.get("filters") or spec.props.get("Filters") or {}
+    filters = spec.props.get("filters", {})
     assert isinstance(filters, dict)
     if "virtual" in filters:
         known &= set(names.assigned)
@@ -186,6 +187,8 @@ def _interface(names: Names, spec: FieldSpec, item: Item, text: str) -> str:
     _pick("interface", text, sorted(known))
     if "enable" in filters and not names.interfaces[text].on("enable"):
         raise ValueError(f"interface '{text}' is disabled")
+    if "ipaddr" in filters and names.interfaces[text]["ipaddr"] == "dhcp":
+        raise ValueError(f"interface '{text}' has no static address")
     return text
 
 
@@ -321,7 +324,7 @@ def _auth_server(names: Names, spec: FieldSpec, item: Item, text: str) -> str:
     filters = spec.props.get("filters", {})
     assert isinstance(filters, dict)
     wanted = str(filters.get("type", "/^.*$/"))
-    known = [name for name, kind in names.auth_servers.items() if matches_mask(wanted, kind)]
+    known = [name for name, kind in names.auth_servers.items() if contains_mask(wanted, kind)]
     return _pick("authentication server", text, known)
 
 
@@ -386,21 +389,26 @@ def _related(names: Names, spec: FieldSpec, item: Item, text: str) -> str:
     models = spec.props["Model"]
     assert isinstance(models, dict)
     choices: list[str] = []
+    exact: dict[str, Item] = {}
     found: dict[str, Item] = {}
     rejected = ""
     for relation in models.values():
         assert isinstance(relation, dict)
         model = _model_name(names, str(relation["source"]))
         for target in names.document.items(model, str(relation["items"])):
-            labels = _labels(relation, target)
-            choices.append(labels[0])
-            if text != target.key and text not in labels:
+            label, short = _labels(relation, target)
+            choices.append(short or label)
+            if text not in (target.key, label, short):
                 continue
-            rejected = _filtered(relation, target)
-            if not rejected:
+            if reason := _filtered(relation, target):
+                rejected = reason
+            elif text in (target.key, label):
+                exact[target.key] = target
+            else:
                 found[target.key] = target
-    if len(found) == 1:
-        return next(iter(found))
+    found = exact or found
+    if len(found) == 1 or (found and spec.type == "Quagga.GroupedModelRelationField"):
+        return next(iter(found))  # the lines of a prefix list or route map share their name
     if found:
         raise ValueError(f"several entries are called '{text}', use the UUID")
     if rejected:
@@ -414,24 +422,33 @@ def _model_name(names: Names, source: str) -> str:
     return next(name for name in names.document.models if name.lower() == wanted)
 
 
-def _labels(relation: dict[str, Option], target: Item) -> list[str]:
+def _labels(relation: dict[str, Option], target: Item) -> tuple[str, str]:
+    """What OPNsense displays for the target and, if that is several fields, its main one."""
     display = str(relation["display"]).split(",")
-    values = [target[field] for field in display]
     template = str(relation.get("display_format", "")) or " ".join(["%s"] * len(display))
-    joined = template % tuple(values)
-    if len(display) == 1:
-        return [joined]
-    return [joined, *(v for f, v in zip(display, values, strict=True) if f in _OWN_NAMES and v)]
+    label = " ".join((template % tuple(_displayed(target, field) for field in display)).split())
+    own = [_displayed(target, field) for field in display if field in _OWN_NAMES]
+    return label, own[0] if len(display) > 1 and own else ""
 
 
-_OWN_NAMES = ("description", "subnet")
+def _displayed(target: Item, field: str) -> str:
+    spec = target.spec.children.get(field)
+    if not isinstance(spec, FieldSpec):
+        return ""  # a BGP peer group has no description, although its relation displays one
+    return spec.options.get(target[field], "") or target[field]
+
+
+_OWN_NAMES = (  # identify an entry without the other fields displayed next to them
+    *("accesslistName", "basicauthuser", "FromDomain", "HeaderType"),  # Caddy
+    *("name", "subnet", "description"),
+)
 
 
 def _filtered(relation: dict[str, Option], target: Item) -> str:
     filters = relation.get("filters", {})
     assert isinstance(filters, dict)
     for field, mask in filters.items():
-        if not matches_mask(str(mask), target[field]):
+        if target[field] and not contains_mask(str(mask), target[field]):
             if field == "enabled":
                 return "it is disabled"
             return f"its {field} is '{target[field]}'"
@@ -468,4 +485,5 @@ HANDLERS: dict[str, Handler] = {
     "Interfaces.VlanInterfaceField": _device,
     "Interfaces.LaggInterfaceField": _device,
     "ModelRelationField": _related,
+    "Quagga.GroupedModelRelationField": _related,
 }

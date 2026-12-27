@@ -22,7 +22,7 @@ from pydantic import (
 from . import fields
 from .document import Document, Item
 from .errors import ConfigError, Issue, Location
-from .layout import MOVED, RULES, SECTIONS, SHORTHANDS, Rule
+from .layout import EMBEDDED, MOVED, RULES, SECTIONS, SHORTHANDS, Rule
 from .reference import FieldSpec, NodeSpec, load_model
 
 # Types that get a value from prepare.py when the user does not choose one
@@ -62,6 +62,7 @@ class Listing:
     spec: NodeSpec
     model: str
     path: str
+    required: bool = False
 
 
 @dataclass
@@ -149,7 +150,12 @@ def _branch(spec: NodeSpec, model: str, full: str, relative: str) -> Branch:
             continue
         key = rule.key or _default_key(child)
         node: Node
-        if isinstance(child, FieldSpec):
+        if (model, path) in EMBEDDED:
+            entry = adjusted_model(model).children[EMBEDDED[model, path]]
+            assert isinstance(entry, NodeSpec), path
+            item = _branch(entry, model, f"{entry.name}.", "")
+            node = Listing(item, entry, model, f"{relative}{name}", required=True)
+        elif isinstance(child, FieldSpec):
             node = Leaf(child, model, f"{relative}{name}", rule.invert)
         elif child.is_list:
             item = _branch(child, model, f"{path}.", "")
@@ -250,9 +256,11 @@ def _build(name: str, branch: Branch) -> type[Mapped]:
             annotation = Annotated[str, BeforeValidator(_parser(child))]
             required = child.required
         elif isinstance(child, Listing):
-            required = name == "Config" and key in REQUIRED_SECTIONS
+            required = child.required or (name == "Config" and key in REQUIRED_SECTIONS)
             entry = _build(f"{name}.{key}", child.item)
             annotation = list[entry]  # type: ignore[valid-type]
+            if child.required:
+                annotation = Annotated[annotation, Field(min_length=1)]
             if child.spec.is_keyed:
                 interface = Annotated[str, StringConstraints(pattern=_INTERFACE_NAME)]
                 annotation = dict[interface, entry]  # type: ignore[valid-type]

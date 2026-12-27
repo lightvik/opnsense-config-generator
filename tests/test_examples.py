@@ -12,14 +12,26 @@ from opnsense_config_generator.schema import yaml_tree
 from .conftest import EXAMPLES, Render
 from .model_check import problems
 
+# what has to be done or waited for once, the examples cannot avoid these warnings
+FIRST_START = {
+    "minimal": [],
+    "full": ["dnscrypt_proxy"],
+    "plugins": [
+        "clamav.enabled",
+        "zerotier.networks[0].network_id",
+        "netbird.authentication.setup_key",
+    ],
+    "plugins-required": ["clamav.enabled"],
+    "carp-1": ["dnscrypt_proxy"],
+    "carp-2": ["dnscrypt_proxy"],
+}
+
 
 @pytest.mark.parametrize("name", EXAMPLES)
 def test_example_matches_the_opnsense_models(name: str, render: Render) -> None:
     output, warnings = render(name)
     assert problems(output.read_bytes()) == []
-    first_start = [warning for warning in warnings if warning.startswith("dnscrypt_proxy: ")]
-    assert warnings == first_start
-    assert len(first_start) == (name != "minimal")
+    assert [warning.partition(":")[0] for warning in warnings] == FIRST_START[name]
 
 
 @pytest.mark.parametrize("name", EXAMPLES)
@@ -28,9 +40,12 @@ def test_output_is_reproducible(name: str, render: Render) -> None:
     assert render(name)[0].read_bytes() == first
 
 
-def test_full_example_shows_every_section(render: Render) -> None:
-    sections = yaml.safe_load(render("full")[0].with_suffix(".yaml").read_text())
-    assert set(sections) == set(yaml_tree().children)
+def test_examples_show_every_section(render: Render) -> None:
+    full, plugins = (
+        yaml.safe_load(render(name)[0].with_suffix(".yaml").read_text())
+        for name in ("full", "plugins")
+    )
+    assert {*full, *plugins} == set(yaml_tree().children)
 
 
 def test_files_are_private(render: Render) -> None:

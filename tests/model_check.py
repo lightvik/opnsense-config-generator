@@ -27,6 +27,12 @@ LEGACY = {
     "/ipsec",
     "/syslog",
     "/revision",
+    # plugins that still have pages without a model
+    "/dhcpd",
+    "/dhcpdv6",
+    "/dnsupdates",
+    "/igmpproxy",
+    "/installedpackages/miniupnpd",
 }
 
 
@@ -90,7 +96,7 @@ def _check_model(
     if not own and element.get("version") is None:
         return  # only the parent of another model, OPNsense/bind for example
     seen.add(element)
-    if element.get("version") != version:
+    if element.get("version", "") != version:  # a few models have none
         yield f"{name}: version is {element.get('version')}, expected {version}"
     others = _mounts_below(parts)
     yield from _check_children(element, _items(model), name, seen, others)

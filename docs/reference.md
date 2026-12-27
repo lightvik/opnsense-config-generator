@@ -226,6 +226,38 @@ git_backup:
   password:                                  # text
 ```
 
+## nextcloud_backup
+
+Plugin: os-nextcloud-backup
+
+```yaml
+nextcloud_backup:
+  enabled: false                             # bool
+  url:                                       # text
+  user:                                      # text
+  password:                                  # text
+  password_encryption:                       # text
+  backupdir: OPNsense-Backup                 # text
+  strategy: false                            # bool
+  addhostname: true                          # bool
+  numdays:                                   # int 1..
+  numbackups:                                # int 1..
+```
+
+## sftp_backup
+
+Plugin: os-sftp-backup
+
+```yaml
+sftp_backup:
+  enabled: false                             # bool
+  url:                                       # text
+  privkey:                                   # text
+  password:                                  # text
+  backupcount: 60                            # int 0..
+  prefixhostname: false                      # bool
+```
+
 ## certs
 
 ```yaml
@@ -289,7 +321,7 @@ interfaces:
     disablesegmentationoffloading: false     # bool
     disablelargereceiveoffloading: false     # bool
     disablevlanhwfilter:                     # 0 | 1 | 2
-    ipaddr:                                  # address/prefix | dhcp | pppoe | ppp | pptp | l2tp
+    ipaddr:                                  # address | dhcp | pppoe | ppp | pptp | l2tp
     subnet:                                  # int 1..32
     gateway:                                 # gateway
     alias_address:                           # IPv4 address
@@ -300,7 +332,7 @@ interfaces:
     dhcpvlanprio:                            # 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7
     dhcp_send_options:                       # list: option
     dhcp_request_options:                    # list: option
-    ipaddrv6:                                # address/prefix | dhcp6 | linklocal | slaac | 6rd | 6to4 | idassoc6 | track6 | pppoev6
+    ipaddrv6:                                # address | dhcp6 | linklocal | slaac | 6rd | 6to4 | idassoc6 | track6 | pppoev6
     subnetv6:                                # int 1..128
     gatewayv6:                               # gateway
     dhcp6_ia_pd_len:                         # int -1..128
@@ -690,7 +722,7 @@ categories:
 aliases:
   - enabled: true                            # bool
     name:                                    # text; required
-    type: alert                              # host | network | port | url | urltable | urljson | geoip | networkgroup | mac | asn | dynipv6host | authgroup | internal | external
+    type:                                    # host | network | port | url | urltable | urljson | geoip | networkgroup | mac | asn | dynipv6host | authgroup | internal | external; required
     path_expression:                         # text
     proto:                                   # list: IPv4 | IPv6
     interface:                               # interface
@@ -1782,7 +1814,7 @@ syslog:
   nologlighttpd: false                       # bool
   destinations:
     - enabled: true                          # bool
-      transport: udp                         # udp4 | tcp4 | udp6 | tcp6 | tls4 | tls6
+      transport: udp4                        # udp4 | tcp4 | udp6 | tcp6 | tls4 | tls6
       program:                               # list: text
       level:                                 # list: debug | info | notice | warn | err | crit | alert | emerg
       facility:                              # list: kern | user | mail | daemon | auth | syslog | lpr | news | uucp | cron | authpriv | ftp | ntp | security | console | local0 | local1 | local2 | local3 | local4 | local5 | local6 | local7
@@ -2538,4 +2570,3100 @@ acme_client:
       acme_jetkvm_port: 22                   # port
       acme_jetkvm_reboot: true               # bool
       uuid:                                  # UUID
+```
+
+## haproxy
+
+Plugin: os-haproxy
+
+```yaml
+haproxy:
+  enabled: false                             # bool
+  graceful_stop: false                       # bool
+  hard_stop_after: 60s                       # text
+  close_spread_time:                         # text
+  seamless_reload: false                     # bool
+  peers:
+    enabled: false                           # bool
+    name1:                                   # host name
+    listen1:                                 # host name
+    port1: 1024                              # int 1..65535
+    name2:                                   # host name
+    listen2:                                 # host name
+    port2: 1024                              # int 1..65535
+  tuning:
+    root: false                              # bool
+    max_connections:                         # int 0..10000000
+    nbthread: 1                              # int 1..1024
+    resolvers_prefer: ipv4                   # ipv4 | ipv6
+    ssl_server_verify: ignore                # ignore | required | none
+    max_dh_size: 2048                        # int 1024..16384
+    buffer_size: 16384                       # int 1024..1048576
+    spread_checks: 2                         # int 0..50
+    bogus_proxy_enabled: false               # bool
+    lua_max_mem: 0                           # int 0..1024
+    custom_options:                          # text
+    ocsp_update_enabled: false               # bool
+    ocsp_update_min_delay: 300               # int 1..86400
+    ocsp_update_max_delay: 3600              # int 1..86400
+    ssl_defaults_enabled: false              # bool
+    ssl_bind_options: [prefer-client-ciphers] # list: no-sslv3 | no-tlsv10 | no-tlsv11 | no-tlsv12 | no-tlsv13 | no-tls-tickets | force-sslv3 | force-tlsv10 | force-tlsv11 | force-tlsv12 | force-tlsv13 | prefer-client-ciphers | strict-sni
+    ssl_min_version: TLSv1.2                 # SSLv3 | TLSv1.0 | TLSv1.1 | TLSv1.2 | TLSv1.3
+    ssl_max_version:                         # SSLv3 | TLSv1.0 | TLSv1.1 | TLSv1.2 | TLSv1.3
+    ssl_cipher_list: "ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-SHA384:ECDHE-ECDSA-AES128-SHA256" # text
+    ssl_cipher_suites: "TLS_AES_128_GCM_SHA256:TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256" # text
+    h2_initial_window_size:                  # int 0..10000000
+    h2_initial_window_size_outgoing:         # int 0..10000000
+    h2_initial_window_size_incoming:         # int 0..10000000
+    h2_max_concurrent_streams:               # int 0..10000000
+    h2_max_concurrent_streams_outgoing:      # int 0..10000000
+    h2_max_concurrent_streams_incoming:      # int 0..10000000
+  defaults:
+    max_connections:                         # int 0..10000000
+    max_connections_servers:                 # int 0..10000000
+    timeout_client: 30s                      # text
+    timeout_connect: 30s                     # text
+    timeout_check:                           # text
+    timeout_server: 30s                      # text
+    retries: 3                               # int 0..100
+    redispatch: x-1                          # x3 | x2 | x1 | x0 | x-1 | x-2 | x-3
+    init_addr: [last, libc]                  # list: last | libc | none
+    custom_options:                          # text
+  logging:
+    host: 127.0.0.1                          # text
+    facility: local0                         # alert | audit | auth2 | auth | cron2 | cron | daemon | ftp | kern | local0 | local1 | local2 | local3 | local4 | local5 | local6 | local7 | lpr | mail | news | ntp | syslog | user | uucp
+    level: info                              # alert | crit | debug | emerg | err | info | notice | warning
+    length:                                  # int 64..65535
+  stats:
+    enabled: false                           # bool
+    port: 8822                               # int 1024..65535
+    remote_enabled: false                    # bool
+    remote_bind:                             # list: text
+    auth_enabled: false                      # bool
+    users:                                   # list: text
+    allowed_users:                           # list: name of an user
+    allowed_groups:                          # list: name of a group
+    custom_options:                          # text
+    prometheus_enabled: false                # bool
+    prometheus_bind: ["*:8404"]              # list: text
+    prometheus_path: /metrics                # text
+  cache:
+    enabled: false                           # bool
+    total_max_size: 4                        # int 1..4095
+    max_age: 60                              # int 1..3600
+    max_object_size:                         # int 1..2146435072
+    process_vary: false                      # bool
+    max_secondary_entries: 10                # int 1..
+  frontends:
+    - enabled: true                          # bool
+      name:                                  # text; required
+      description:                           # text
+      bind:                                  # list: text; required
+      bind_options:                          # text
+      mode: http                             # http | ssl | tcp
+      default_backend:                       # name of a backend
+      ssl_enabled: false                     # bool
+      ssl_certificates:                      # list: certificate
+      ssl_default_certificate:               # certificate
+      ssl_custom_options:                    # text
+      ssl_advanced_enabled: false            # bool
+      ssl_bind_options: [prefer-client-ciphers] # list: no-sslv3 | no-tlsv10 | no-tlsv11 | no-tlsv12 | no-tlsv13 | no-tls-tickets | force-sslv3 | force-tlsv10 | force-tlsv11 | force-tlsv12 | force-tlsv13 | prefer-client-ciphers | strict-sni
+      ssl_min_version: TLSv1.2               # SSLv3 | TLSv1.0 | TLSv1.1 | TLSv1.2 | TLSv1.3
+      ssl_max_version:                       # SSLv3 | TLSv1.0 | TLSv1.1 | TLSv1.2 | TLSv1.3
+      ssl_cipher_list: "ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-SHA384:ECDHE-ECDSA-AES128-SHA256" # text
+      ssl_cipher_suites: "TLS_AES_128_GCM_SHA256:TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256" # text
+      ssl_hsts_enabled: true                 # bool
+      ssl_hsts_include_sub_domains: false    # bool
+      ssl_hsts_preload: false                # bool
+      ssl_hsts_max_age: 15768000             # int 1..1000000000
+      ssl_client_auth_enabled: false         # bool
+      ssl_client_auth_verify: required       # none | optional | required
+      ssl_client_auth_cas:                   # list: certificate
+      ssl_client_auth_crls:                  # list: certificate
+      basic_auth_enabled: false              # bool
+      basic_auth_users:                      # list: name of an user
+      basic_auth_groups:                     # list: name of a group
+      tuning_max_connections:                # int 0..10000000
+      tuning_timeout_client:                 # text
+      tuning_timeout_http_req:               # text
+      tuning_timeout_http_keep_alive:        # text
+      linked_cpu_affinity_rules:             # list: name of a cpu
+      tuning_shards:                         # int 2..1000
+      logging_dont_log_null: false           # bool
+      logging_dont_log_normal: false         # bool
+      logging_log_separate_errors: false     # bool
+      logging_detailed_log: false            # bool
+      logging_socket_stats: false            # bool
+      stickiness_pattern:                    # binary | integer | ipv4 | ipv6 | string
+      stickiness_data_types:                 # list: bytes_in_cnt | bytes_in_rate | bytes_out_cnt | bytes_out_rate | conn_cnt | conn_cur | conn_rate | glitch_cnt | glitch_rate | gpc | gpc_rate | gpc0 | gpc0_rate | gpc1 | gpc1_rate | gpt | gpt0 | http_err_cnt | http_err_rate | http_fail_cnt | http_fail_rate | http_req_cnt | http_req_rate | server_id | sess_cnt | sess_rate
+      stickiness_expire: 30m                 # text
+      stickiness_size: 50k                   # text
+      stickiness_counter: true               # bool
+      stickiness_counter_key: src            # text
+      stickiness_length:                     # int 1..16384
+      stickiness_conn_rate_period: 10s       # text
+      stickiness_sess_rate_period: 10s       # text
+      stickiness_http_req_rate_period: 10s   # text
+      stickiness_http_err_rate_period: 10s   # text
+      stickiness_bytes_in_rate_period: 1m    # text
+      stickiness_bytes_out_rate_period: 1m   # text
+      stickiness_gpc_elements: 0             # int 0..99
+      stickiness_gpc_rate_period: 1m         # text
+      stickiness_gpt_elements: 0             # int 0..99
+      stickiness_http_fail_rate_period: 1m   # text
+      stickiness_glitch_rate_period: 1m      # text
+      http2_enabled: true                    # bool
+      http2_enabled_nontls: false            # bool
+      advertised_protocols: [h2, http11]     # list: h3 | h2 | http11 | http10
+      forward_for: false                     # bool
+      prometheus_enabled: false              # bool
+      prometheus_path: /metrics              # text
+      connection_behaviour: http-keep-alive  # http-keep-alive | httpclose | http-server-close
+      custom_options:                        # text
+      linked_actions:                        # list: name of an action
+      linked_errorfiles:                     # list: name of an errorfile
+      uuid:                                  # UUID
+  backends:
+    - enabled: true                          # bool
+      name:                                  # text; required
+      description:                           # text
+      mode: http                             # http | tcp
+      algorithm: source                      # source | roundrobin | static-rr | leastconn | uri | random
+      random_draws: 2                        # int 2..1000
+      proxy_protocol:                        # v1 | v2
+      linked_servers:                        # list: name of a server
+      linked_fcgi:                           # name of a fcgi
+      linked_resolver:                       # name of a resolver
+      resolver_opts:                         # list: allow-dup-ip | ignore-weight | prevent-dup-ip
+      resolve_prefer:                        # ipv4 | ipv6
+      source:                                # text
+      health_check_enabled: true             # bool
+      health_check:                          # name of a healthcheck
+      health_check_log_status: false         # bool
+      check_interval:                        # text
+      check_down_interval:                   # text
+      health_check_fall:                     # int 1..100
+      health_check_rise:                     # int 1..100
+      linked_mailer:                         # name of a mailer
+      health_check_proxy_proto: backend      # backend | enable | disable
+      http2_enabled: true                    # bool
+      http2_enabled_nontls: false            # bool
+      ba_advertised_protocols: [h2, http11]  # list: h2 | http11 | http10
+      forward_for: false                     # bool
+      forwarded_header: false                # bool
+      forwarded_header_parameters:           # list: proto | host | by | by_port | for | for_port
+      persistence: sticktable                # sticktable | cookie
+      persistence_cookiemode: piggyback      # piggyback | new
+      persistence_cookiename: SRVCOOKIE      # text
+      persistence_stripquotes: true          # bool
+      stickiness_pattern: sourceipv4         # binary | cookievalue | integer | rdpcookie | sourceipv4 | sourceipv6 | string
+      stickiness_data_types:                 # list: bytes_in_cnt | bytes_in_rate | bytes_out_cnt | bytes_out_rate | conn_cnt | conn_cur | conn_rate | glitch_cnt | glitch_rate | gpc | gpc_rate | gpc0 | gpc0_rate | gpc1 | gpc1_rate | gpt | gpt0 | http_err_cnt | http_err_rate | http_fail_cnt | http_fail_rate | http_req_cnt | http_req_rate | server_id | sess_cnt | sess_rate
+      stickiness_expire: 30m                 # text
+      stickiness_size: 50k                   # text
+      stickiness_cookiename:                 # text
+      stickiness_cookielength:               # int 1..10000
+      stickiness_length:                     # int 1..16384
+      stickiness_conn_rate_period: 10s       # text
+      stickiness_sess_rate_period: 10s       # text
+      stickiness_http_req_rate_period: 10s   # text
+      stickiness_http_err_rate_period: 10s   # text
+      stickiness_bytes_in_rate_period: 1m    # text
+      stickiness_bytes_out_rate_period: 1m   # text
+      stickiness_gpc_elements: 0             # int 0..99
+      stickiness_gpt_elements: 0             # int 0..99
+      stickiness_gpc_rate_period: 1m         # text
+      stickiness_http_fail_rate_period: 1m   # text
+      stickiness_glitch_rate_period: 1m      # text
+      basic_auth_enabled: false              # bool
+      basic_auth_users:                      # list: name of an user
+      basic_auth_groups:                     # list: name of a group
+      tuning_timeout_connect:                # text
+      tuning_timeout_check:                  # text
+      tuning_timeout_server:                 # text
+      tuning_retries:                        # int 0..100
+      custom_options:                        # text
+      tuning_defaultserver:                  # text
+      tuning_noport: false                   # bool
+      tuning_httpreuse: safe                 # never | safe | aggressive | always
+      tuning_caching: false                  # bool
+      linked_actions:                        # list: name of an action
+      linked_errorfiles:                     # list: name of an errorfile
+      uuid:                                  # UUID
+  servers:
+    - enabled: true                          # bool
+      name:                                  # text; required
+      description:                           # text
+      address:                               # text
+      port:                                  # int 1..65535
+      checkport:                             # int 1..65535
+      mode: active                           # active | backup | disabled
+      multiplexer_protocol: unspecified      # unspecified | fcgi | h2 | h1
+      type: static                           # static | template | unix
+      service_name:                          # text
+      number:                                # text
+      linked_resolver:                       # name of a resolver
+      resolver_opts:                         # list: allow-dup-ip | ignore-weight | prevent-dup-ip
+      resolve_prefer:                        # ipv4 | ipv6
+      ssl: false                             # bool
+      ssl_sni:                               # text
+      ssl_sni_expr:                          # text
+      ssl_verify: true                       # bool
+      ssl_ca:                                # list: certificate
+      ssl_crl:                               # certificate
+      ssl_client_certificate:                # certificate
+      max_connections:                       # int 0..10000000
+      weight:                                # int 0..256
+      check_interval:                        # text
+      check_down_interval:                   # text
+      source:                                # text
+      advanced:                              # text
+      unix_socket:                           # name of a frontend
+      uuid:                                  # UUID
+  healthchecks:
+    - name:                                  # text; required
+      description:                           # text
+      type: http                             # tcp | http | agent | ldap | mysql | pgsql | redis | smtp | esmtp | ssl
+      interval: 2s                           # text
+      ssl: nopref                            # nopref | ssl | sslsni | nossl
+      ssl_sni:                               # text
+      checkport:                             # int 1..65535
+      http_method: options                   # options | head | get | put | post | delete | trace
+      http_uri: /                            # text
+      http_version: http10                   # http10 | http11 | http2
+      http_host: localhost                   # text
+      http_expression_enabled: false         # bool
+      http_expression:                       # status | rstatus | string | rstring
+      http_negate: false                     # bool
+      http_value:                            # text
+      tcp_enabled: false                     # bool
+      tcp_send_value:                        # text
+      tcp_match_type: string                 # string | rstring | binary
+      tcp_negate: false                      # bool
+      tcp_match_value:                       # text
+      agent_port:                            # int 1..65535
+      mysql_user:                            # text
+      mysql_post41: false                    # bool
+      pgsql_user:                            # text
+      smtp_domain:                           # text
+      esmtp_domain:                          # text
+      uuid:                                  # UUID
+  acls:
+    - name:                                  # text; required
+      description:                           # text
+      expression:                            # cust_hdr_beg | cust_hdr_end | cust_hdr | cust_hdr_reg | cust_hdr_sub | hdr_beg | hdr_end | hdr | hdr_reg | hdr_sub | http_auth | http_method | nbsrv | path_beg | path_dir | path_end | path | path_reg | path_sub | quic_enabled | traffic_is_http | traffic_is_ssl | sc_bytes_in_rate | sc_bytes_out_rate | sc_clr_gpc | sc_clr_gpc0 | sc_clr_gpc1 | sc0_clr_gpc0 | sc0_clr_gpc1 | sc1_clr_gpc | sc1_clr_gpc0 | sc1_clr_gpc1 | sc2_clr_gpc | sc2_clr_gpc0 | sc2_clr_gpc1 | sc_conn_cnt | sc_conn_cur | sc_conn_rate | sc_get_gpc | sc_get_gpc0 | sc_get_gpc1 | sc0_get_gpc0 | sc0_get_gpc1 | sc1_get_gpc0 | sc1_get_gpc1 | sc2_get_gpc0 | sc2_get_gpc1 | sc_get_gpt | sc_get_gpt0 | sc0_get_gpt0 | sc1_get_gpt0 | sc2_get_gpt0 | sc_glitch_cnt | sc_glitch_rate | sc_gpc_rate | sc_gpc0_rate | sc_gpc1_rate | sc0_gpc0_rate | sc0_gpc1_rate | sc1_gpc0_rate | sc1_gpc1_rate | sc2_gpc0_rate | sc2_gpc1_rate | sc_http_err_cnt | sc_http_err_rate | sc_http_fail_cnt | sc_http_fail_rate | sc_http_req_cnt | sc_http_req_rate | sc_inc_gpc | sc_inc_gpc0 | sc_inc_gpc1 | sc0_inc_gpc0 | sc0_inc_gpc1 | sc1_inc_gpc0 | sc1_inc_gpc1 | sc2_inc_gpc0 | sc2_inc_gpc1 | sc_sess_cnt | sc_sess_rate | src | src_bytes_in_rate | src_bytes_out_rate | src_clr_gpc | src_clr_gpc0 | src_clr_gpc1 | src_conn_cnt | src_conn_cur | src_conn_rate | src_get_gpc | src_get_gpc0 | src_get_gpc1 | src_get_gpt | src_glitch_cnt | src_glitch_rate | src_gpc_rate | src_gpc0_rate | src_gpc1_rate | src_http_err_cnt | src_http_err_rate | src_http_fail_cnt | src_http_fail_rate | src_http_req_cnt | src_http_req_rate | src_inc_gpc | src_inc_gpc0 | src_inc_gpc1 | src_is_local | src_kbytes_in | src_kbytes_out | src_port | src_sess_cnt | src_sess_rate | ssl_c_ca_commonname | ssl_c_verify_code | ssl_c_verify | ssl_fc_sni | ssl_fc | ssl_hello_type | ssl_sni_beg | ssl_sni_end | ssl_sni_reg | ssl_sni | ssl_sni_sub | stopping | url_param | var | wait_end | custom_acl; required
+      negate: false                          # bool
+      case_sensitive: false                  # bool
+      hdr_beg:                               # text
+      hdr_end:                               # text
+      hdr:                                   # text
+      hdr_reg:                               # text
+      hdr_sub:                               # text
+      path_beg:                              # text
+      path_end:                              # text
+      path:                                  # text
+      path_reg:                              # text
+      path_dir:                              # text
+      path_sub:                              # text
+      cust_hdr_beg_name:                     # text
+      cust_hdr_beg:                          # text
+      cust_hdr_end_name:                     # text
+      cust_hdr_end:                          # text
+      cust_hdr_name:                         # text
+      cust_hdr:                              # text
+      cust_hdr_reg_name:                     # text
+      cust_hdr_reg:                          # text
+      cust_hdr_sub_name:                     # text
+      cust_hdr_sub:                          # text
+      url_param:                             # text
+      url_param_value:                       # text
+      var:                                   # text
+      var_value:                             # text
+      var_comparison: gt                     # gt | ge | eq | lt | le
+      ssl_c_verify_code:                     # int 0..500000
+      ssl_c_ca_commonname:                   # text
+      ssl_hello_type: x1                     # x0 | x1 | x2
+      src:                                   # text
+      src_bytes_in_rate_comparison: gt       # gt | ge | eq | lt | le
+      src_bytes_in_rate:                     # int
+      src_bytes_out_rate_comparison: gt      # gt | ge | eq | lt | le
+      src_bytes_out_rate:                    # int
+      src_conn_cnt_comparison: gt            # gt | ge | eq | lt | le
+      src_conn_cnt:                          # int
+      src_conn_cur_comparison: gt            # gt | ge | eq | lt | le
+      src_conn_cur:                          # int
+      src_conn_rate_comparison: gt           # gt | ge | eq | lt | le
+      src_conn_rate:                         # int
+      src_http_err_cnt_comparison: gt        # gt | ge | eq | lt | le
+      src_http_err_cnt:                      # int
+      src_http_err_rate_comparison: gt       # gt | ge | eq | lt | le
+      src_http_err_rate:                     # int
+      src_http_req_cnt_comparison: gt        # gt | ge | eq | lt | le
+      src_http_req_cnt:                      # int
+      src_http_req_rate_comparison: gt       # gt | ge | eq | lt | le
+      src_http_req_rate:                     # int
+      src_kbytes_in_comparison: gt           # gt | ge | eq | lt | le
+      src_kbytes_in:                         # int
+      src_kbytes_out_comparison: gt          # gt | ge | eq | lt | le
+      src_kbytes_out:                        # int
+      src_port_comparison: gt                # gt | ge | eq | lt | le
+      src_port:                              # int
+      src_sess_cnt_comparison: gt            # gt | ge | eq | lt | le
+      src_sess_cnt:                          # int
+      src_sess_rate_comparison: gt           # gt | ge | eq | lt | le
+      src_sess_rate:                         # int
+      nbsrv:                                 # int 0..500000
+      nbsrv_backend:                         # name of a backend
+      ssl_fc_sni:                            # text
+      ssl_sni:                               # text
+      ssl_sni_sub:                           # text
+      ssl_sni_beg:                           # text
+      ssl_sni_end:                           # text
+      ssl_sni_reg:                           # text
+      custom_acl:                            # text
+      allowed_users:                         # list: name of an user
+      allowed_groups:                        # list: name of a group
+      http_method:                           # list: CONNECT | DELETE | GET | HEAD | OPTIONS | PATCH | POST | PUT | TRACE
+      sc_bytes_in_rate_comparison: gt        # gt | ge | eq | lt | le
+      sc_bytes_in_rate:                      # int
+      sc_bytes_out_rate_comparison: gt       # gt | ge | eq | lt | le
+      sc_bytes_out_rate:                     # int
+      sc_clr_gpc_comparison: gt              # gt | ge | eq | lt | le
+      sc_clr_gpc:                            # int
+      sc_conn_cnt_comparison: gt             # gt | ge | eq | lt | le
+      sc_conn_cnt:                           # int
+      sc_conn_cur_comparison: gt             # gt | ge | eq | lt | le
+      sc_conn_cur:                           # int
+      sc_conn_rate_comparison: gt            # gt | ge | eq | lt | le
+      sc_conn_rate:                          # int
+      sc_get_gpc_comparison: gt              # gt | ge | eq | lt | le
+      sc_get_gpc:                            # int
+      sc_glitch_cnt_comparison: gt           # gt | ge | eq | lt | le
+      sc_glitch_cnt:                         # int
+      sc_glitch_rate_comparison: gt          # gt | ge | eq | lt | le
+      sc_glitch_rate:                        # int
+      sc_gpc_rate_comparison: gt             # gt | ge | eq | lt | le
+      sc_gpc_rate:                           # int
+      sc_http_err_cnt_comparison: gt         # gt | ge | eq | lt | le
+      sc_http_err_cnt:                       # int
+      sc_http_err_rate_comparison: gt        # gt | ge | eq | lt | le
+      sc_http_err_rate:                      # int
+      sc_http_fail_cnt_comparison: gt        # gt | ge | eq | lt | le
+      sc_http_fail_cnt:                      # int
+      sc_http_fail_rate_comparison: gt       # gt | ge | eq | lt | le
+      sc_http_fail_rate:                     # int
+      sc_http_req_cnt_comparison: gt         # gt | ge | eq | lt | le
+      sc_http_req_cnt:                       # int
+      sc_http_req_rate_comparison: gt        # gt | ge | eq | lt | le
+      sc_http_req_rate:                      # int
+      sc_inc_gpc_comparison: gt              # gt | ge | eq | lt | le
+      sc_inc_gpc:                            # int
+      sc_sess_cnt_comparison: gt             # gt | ge | eq | lt | le
+      sc_sess_cnt:                           # int
+      sc_sess_rate_comparison: gt            # gt | ge | eq | lt | le
+      sc_sess_rate:                          # int
+      src_get_gpc_comparison: gt             # gt | ge | eq | lt | le
+      src_get_gpc:                           # int
+      src_get_gpt_comparison: gt             # gt | ge | eq | lt | le
+      src_get_gpt:                           # int
+      src_glitch_cnt_comparison: gt          # gt | ge | eq | lt | le
+      src_glitch_cnt:                        # int
+      src_glitch_rate_comparison: gt         # gt | ge | eq | lt | le
+      src_glitch_rate:                       # int
+      src_gpc_rate_comparison: gt            # gt | ge | eq | lt | le
+      src_gpc_rate:                          # int
+      src_http_fail_cnt_comparison: gt       # gt | ge | eq | lt | le
+      src_http_fail_cnt:                     # int
+      src_http_fail_rate_comparison: gt      # gt | ge | eq | lt | le
+      src_http_fail_rate:                    # int
+      src_inc_gpc_comparison: gt             # gt | ge | eq | lt | le
+      src_inc_gpc:                           # int
+      sc_clr_gpc0_comparison: gt             # gt | ge | eq | lt | le
+      sc_clr_gpc0:                           # int
+      sc_clr_gpc1_comparison: gt             # gt | ge | eq | lt | le
+      sc_clr_gpc1:                           # int
+      sc0_clr_gpc0_comparison: gt            # gt | ge | eq | lt | le
+      sc0_clr_gpc0:                          # int
+      sc0_clr_gpc1_comparison: gt            # gt | ge | eq | lt | le
+      sc0_clr_gpc1:                          # int
+      sc1_clr_gpc_comparison: gt             # gt | ge | eq | lt | le
+      sc1_clr_gpc:                           # int
+      sc1_clr_gpc0_comparison: gt            # gt | ge | eq | lt | le
+      sc1_clr_gpc0:                          # int
+      sc1_clr_gpc1_comparison: gt            # gt | ge | eq | lt | le
+      sc1_clr_gpc1:                          # int
+      sc2_clr_gpc_comparison: gt             # gt | ge | eq | lt | le
+      sc2_clr_gpc:                           # int
+      sc2_clr_gpc0_comparison: gt            # gt | ge | eq | lt | le
+      sc2_clr_gpc0:                          # int
+      sc2_clr_gpc1_comparison: gt            # gt | ge | eq | lt | le
+      sc2_clr_gpc1:                          # int
+      sc_get_gpc0_comparison: gt             # gt | ge | eq | lt | le
+      sc_get_gpc0:                           # int
+      sc_get_gpc1_comparison: gt             # gt | ge | eq | lt | le
+      sc_get_gpc1:                           # int
+      sc0_get_gpc0_comparison: gt            # gt | ge | eq | lt | le
+      sc0_get_gpc0:                          # int
+      sc0_get_gpc1_comparison: gt            # gt | ge | eq | lt | le
+      sc0_get_gpc1:                          # int
+      sc1_get_gpc0_comparison: gt            # gt | ge | eq | lt | le
+      sc1_get_gpc0:                          # int
+      sc1_get_gpc1_comparison: gt            # gt | ge | eq | lt | le
+      sc1_get_gpc1:                          # int
+      sc2_get_gpc0_comparison: gt            # gt | ge | eq | lt | le
+      sc2_get_gpc0:                          # int
+      sc2_get_gpc1_comparison: gt            # gt | ge | eq | lt | le
+      sc2_get_gpc1:                          # int
+      sc_get_gpt_comparison: gt              # gt | ge | eq | lt | le
+      sc_get_gpt:                            # int
+      sc_get_gpt0_comparison: gt             # gt | ge | eq | lt | le
+      sc_get_gpt0:                           # int
+      sc0_get_gpt0_comparison: gt            # gt | ge | eq | lt | le
+      sc0_get_gpt0:                          # int
+      sc1_get_gpt0_comparison: gt            # gt | ge | eq | lt | le
+      sc1_get_gpt0:                          # int
+      sc2_get_gpt0_comparison: gt            # gt | ge | eq | lt | le
+      sc2_get_gpt0:                          # int
+      sc_gpc0_rate_comparison: gt            # gt | ge | eq | lt | le
+      sc_gpc0_rate:                          # int
+      sc_gpc1_rate_comparison: gt            # gt | ge | eq | lt | le
+      sc_gpc1_rate:                          # int
+      sc0_gpc0_rate_comparison: gt           # gt | ge | eq | lt | le
+      sc0_gpc0_rate:                         # int
+      sc0_gpc1_rate_comparison: gt           # gt | ge | eq | lt | le
+      sc0_gpc1_rate:                         # int
+      sc1_gpc0_rate_comparison: gt           # gt | ge | eq | lt | le
+      sc1_gpc0_rate:                         # int
+      sc1_gpc1_rate_comparison: gt           # gt | ge | eq | lt | le
+      sc1_gpc1_rate:                         # int
+      sc2_gpc0_rate_comparison: gt           # gt | ge | eq | lt | le
+      sc2_gpc0_rate:                         # int
+      sc2_gpc1_rate_comparison: gt           # gt | ge | eq | lt | le
+      sc2_gpc1_rate:                         # int
+      sc_inc_gpc0_comparison: gt             # gt | ge | eq | lt | le
+      sc_inc_gpc0:                           # int
+      sc_inc_gpc1_comparison: gt             # gt | ge | eq | lt | le
+      sc_inc_gpc1:                           # int
+      sc0_inc_gpc0_comparison: gt            # gt | ge | eq | lt | le
+      sc0_inc_gpc0:                          # int
+      sc0_inc_gpc1_comparison: gt            # gt | ge | eq | lt | le
+      sc0_inc_gpc1:                          # int
+      sc1_inc_gpc0_comparison: gt            # gt | ge | eq | lt | le
+      sc1_inc_gpc0:                          # int
+      sc1_inc_gpc1_comparison: gt            # gt | ge | eq | lt | le
+      sc1_inc_gpc1:                          # int
+      sc2_inc_gpc0_comparison: gt            # gt | ge | eq | lt | le
+      sc2_inc_gpc0:                          # int
+      sc2_inc_gpc1_comparison: gt            # gt | ge | eq | lt | le
+      sc2_inc_gpc1:                          # int
+      src_clr_gpc0_comparison: gt            # gt | ge | eq | lt | le
+      src_clr_gpc0:                          # int
+      src_clr_gpc1_comparison: gt            # gt | ge | eq | lt | le
+      src_clr_gpc1:                          # int
+      src_get_gpc0_comparison: gt            # gt | ge | eq | lt | le
+      src_get_gpc0:                          # int
+      src_get_gpc1_comparison: gt            # gt | ge | eq | lt | le
+      src_get_gpc1:                          # int
+      src_gpc0_rate_comparison: gt           # gt | ge | eq | lt | le
+      src_gpc0_rate:                         # int
+      src_gpc1_rate_comparison: gt           # gt | ge | eq | lt | le
+      src_gpc1_rate:                         # int
+      src_inc_gpc0_comparison: gt            # gt | ge | eq | lt | le
+      src_inc_gpc0:                          # int
+      src_inc_gpc1_comparison: gt            # gt | ge | eq | lt | le
+      src_inc_gpc1:                          # int
+      gpc_number:                            # int 0..100
+      gpt_number:                            # int 0..100
+      sc_number:                             # int 0..100
+      table_name:                            # text
+      mapfile:                               # name of a mapfile
+      converter:                             # text
+      uuid:                                  # UUID
+  actions:
+    - enabled: true                          # bool
+      name:                                  # text; required
+      description:                           # text
+      test_type: if                          # if | unless
+      linked_acls:                           # list: name of an acl
+      operator: and                          # and | or
+      type:                                  # compression | fcgi_pass_header | fcgi_set_param | http-after-response | http-request | http-response | map_data_use_backend | map_use_backend | monitor_fail | tcp-request | tcp-response | use_backend | use_server | custom; required
+      use_backend:                           # name of a backend
+      use_server:                            # name of a server
+      fcgi_pass_header:                      # text
+      fcgi_set_param:                        # text
+      monitor_fail_uri:                      # text
+      custom:                                # text
+      http_after_response_action:            # add-header | allow | capture | del-header | del-map | do-log | replace-header | replace-value | sc-add-gpc | sc-inc-gpc | sc-inc-gpc0 | sc-inc-gpc1 | sc-set-gpt | sc-set-gpt0 | set-header | set-log-level | set-map | set-status | set-var | set-var-fmt | strict-mode | unset-var
+      http_after_response_option:            # text
+      http_request_action:                   # add-acl | add-header | allow | auth | cache-use | capture | del-acl | del-header | del-map | deny | disable-l7-retry | do-log | do-resolve | early-hint | lua | normalize-uri | redirect | reject | replace-header | replace-path | replace-pathq | replace-uri | replace-value | return | sc-add-gpc | sc-inc-gpc | sc-inc-gpc0 | sc-inc-gpc1 | sc-set-gpt | sc-set-gpt0 | send-spoe-group | set-dst | set-dst-port | set-fc-mark | set-fc-tos | set-header | set-log-level | set-map | set-method | set-nice | set-path | set-pathq | set-priority-class | set-priority-offset | set-query | set-src | set-src-port | set-timeout | set-uri | set-var | set-var-fmt | silent-drop | strict-mode | tarpit | track-sc0 | track-sc1 | track-sc2 | unset-var | use-service | wait-for-body | wait-for-handshake
+      http_request_option:                   # text
+      http_response_action:                  # add-acl | add-header | allow | cache-store | capture | del-acl | del-header | del-map | deny | do-log | lua | redirect | replace-header | replace-value | return | sc-add-gpc | sc-inc-gpc | sc-inc-gpc0 | sc-inc-gpc1 | sc-set-gpt | sc-set-gpt0 | send-spoe-group | set-fc-mark | set-fc-tos | set-header | set-log-level | set-map | set-nice | set-status | set-timeout | set-var | set-var-fmt | silent-drop | strict-mode | track-sc0 | track-sc1 | track-sc2 | unset-var | wait-for-body
+      http_response_option:                  # text
+      tcp_request_action:                    # connection_accept | connection_expect-netscaler-cip | connection_expect-proxy | connection_fc-silent-drop | connection_reject | connection_sc-add-gpc | connection_sc-inc-gpc | connection_sc-inc-gpc0 | connection_sc-inc-gpc1 | connection_sc-set-gpt | connection_sc-set-gpt0 | connection_send-spoe-group | connection_set-dst | connection_set-dst-port | connection_set-fc-mark | connection_set-fc-tos | connection_set-log-level | connection_set-src | connection_set-src-port | connection_set-var | connection_set-var-fmt | connection_silent-drop | connection_track-sc0 | connection_track-sc1 | connection_track-sc2 | connection_unset-var | content_accept | content_capture | content_do-resolve | content_lua | content_reject | content_sc-add-gpc | content_sc-inc-gpc | content_sc-inc-gpc0 | content_sc-inc-gpc1 | content_sc-set-gpt | content_sc-set-gpt0 | content_send-spoe-group | content_set-dst | content_set-dst-port | content_set-fc-mark | content_set-fc-tos | content_set-log-level | content_set-nice | content_set-priority-class | content_set-priority-offset | content_set-src | content_set-src-port | content_set-var | content_set-var-fmt | content_silent-drop | content_switch-mode | content_track-sc0 | content_track-sc1 | content_track-sc2 | content_unset-var | content_use-service | inspect-delay | session_accept | session_attach-srv | session_reject | session_sc-add-gpc | session_sc-inc-gpc | session_sc-inc-gpc0 | session_sc-inc-gpc1 | session_sc-set-gpt | session_sc-set-gpt0 | session_send-spoe-group | session_set-dst | session_set-dst-port | session_set-fc-mark | session_set-fc-tos | session_set-log-level | session_set-src | session_set-src-port | session_set-var | session_set-var-fmt | session_silent-drop | session_track-sc0 | session_track-sc1 | session_track-sc2 | session_unset-var
+      tcp_request_option:                    # text
+      tcp_response_action:                   # content_accept | content_close | content_lua | content_reject | content_sc-add-gpc | content_sc-inc-gpc | content_sc-inc-gpc0 | content_sc-inc-gpc1 | content_sc-set-gpt | content_sc-set-gpt0 | content_send-spoe-group | content_set-fc-mark | content_set-fc-tos | content_set-log-level | content_set-nice | content_set-var | content_set-var-fmt | content_silent-drop | content_unset-var | inspect-delay
+      tcp_response_option:                   # text
+      map_data_use_backend_file:             # name of a mapfile
+      map_data_use_backend_default:          # name of a backend
+      map_data_use_backend_input:            # text
+      map_use_backend_file:                  # name of a mapfile
+      map_use_backend_default:               # name of a backend
+      compression_algo_res: gzip             # gzip | deflate | raw-deflate
+      compression_algo_req: gzip             # gzip | deflate | raw-deflate
+      compression_mime_res:                  # list: text
+      compression_mime_req:                  # list: text
+      compression_offloading: false          # bool
+      compression_minsize_res: 1500          # int 0..1000000
+      compression_minsize_req: 1500          # int 0..1000000
+      compression_direction: response        # response | request | both
+      gpc_number:                            # int 0..100
+      gpt_number:                            # int 0..100
+      sc_number:                             # int 0..100
+      mapfile:                               # name of a mapfile
+      map_default:                           # text
+      sample_fetch:                          # text
+      uuid:                                  # UUID
+  luas:
+    - enabled: true                          # bool
+      name:                                  # text; required
+      description:                           # text
+      preload: true                          # bool
+      filename_scheme: id                    # id | name
+      content:                               # text; required
+      uuid:                                  # UUID
+  fcgis:
+    - enabled: true                          # bool
+      name:                                  # text; required
+      description:                           # text
+      docroot:                               # text; required
+      index:                                 # text
+      path_info:                             # text
+      log_stderr: false                      # bool
+      keep_conn: true                        # bool
+      get_values: false                      # bool
+      mpxs_conns: false                      # bool
+      max_reqs:                              # int 1..100000
+      linked_actions:                        # list: name of an action
+      uuid:                                  # UUID
+  errorfiles:
+    - name:                                  # text; required
+      description:                           # text
+      code: x503                             # x200 | x400 | x403 | x405 | x408 | x429 | x500 | x502 | x503 | x504
+      content:                               # text; required
+      uuid:                                  # UUID
+  mapfiles:
+    - name:                                  # text; required
+      description:                           # text
+      type: dom                              # beg | dom | end | int | ip | reg | str | sub
+      content:                               # text
+      url:                                   # URL
+      uuid:                                  # UUID
+  groups:
+    - enabled: true                          # bool
+      name:                                  # text; required
+      description:                           # text
+      members:                               # list: name of an user
+      add_userlist: false                    # bool
+      uuid:                                  # UUID
+  users:
+    - enabled: true                          # bool
+      name:                                  # text; required
+      description:                           # text
+      password:                              # text; required
+      uuid:                                  # UUID
+  cpus:
+    - enabled: true                          # bool
+      name:                                  # text; required
+      thread_id:                             # all | odd | even | x1 | x2 | x3 | x4 | x5 | x6 | x7 | x8 | x9 | x10 | x11 | x12 | x13 | x14 | x15 | x16 | x17 | x18 | x19 | x20 | x21 | x22 | x23 | x24 | x25 | x26 | x27 | x28 | x29 | x30 | x31 | x32 | x33 | x34 | x35 | x36 | x37 | x38 | x39 | x40 | x41 | x42 | x43 | x44 | x45 | x46 | x47 | x48 | x49 | x50 | x51 | x52 | x53 | x54 | x55 | x56 | x57 | x58 | x59 | x60 | x61 | x62 | x63; required
+      cpu_id:                                # list: all | odd | even | x0 | x1 | x2 | x3 | x4 | x5 | x6 | x7 | x8 | x9 | x10 | x11 | x12 | x13 | x14 | x15 | x16 | x17 | x18 | x19 | x20 | x21 | x22 | x23 | x24 | x25 | x26 | x27 | x28 | x29 | x30 | x31 | x32 | x33 | x34 | x35 | x36 | x37 | x38 | x39 | x40 | x41 | x42 | x43 | x44 | x45 | x46 | x47 | x48 | x49 | x50 | x51 | x52 | x53 | x54 | x55 | x56 | x57 | x58 | x59 | x60 | x61 | x62 | x63; required
+      uuid:                                  # UUID
+  resolvers:
+    - enabled: true                          # bool
+      name:                                  # text; required
+      description:                           # text
+      nameservers:                           # list: text
+      parse_resolv_conf: false               # bool
+      resolve_retries: 3                     # int 0..100000
+      timeout_resolve: 1s                    # text
+      timeout_retry: 1s                      # text
+      accepted_payload_size:                 # int 0..65535
+      hold_valid:                            # text
+      hold_obsolete:                         # text
+      hold_refused:                          # text
+      hold_nx:                               # text
+      hold_timeout:                          # text
+      hold_other:                            # text
+      uuid:                                  # UUID
+  mailers:
+    - enabled: true                          # bool
+      name:                                  # text; required
+      description:                           # text
+      mailservers:                           # list: text; required
+      sender:                                # email address; required
+      recipient:                             # email address; required
+      loglevel: alert                        # emerg | alert | crit | err | warning | notice | info | debug
+      timeout: 30                            # text 4..10000
+      hostname:                              # host name
+      uuid:                                  # UUID
+  cronjobs:
+    sync_certs: false                        # bool
+    reload_service: false                    # bool
+    restart_service: false                   # bool
+```
+
+## caddy
+
+Plugin: os-caddy
+
+```yaml
+caddy:
+  enabled: false                             # bool
+  enable_layer4: false                       # bool
+  strict_sni_host: false                     # bool
+  http_port:                                 # port
+  https_port:                                # port
+  tls_email:                                 # email address
+  tls_auto_https:                            # off | disable_redirects | disable_certs | ignore_loaded_certs
+  tls_dns_provider:                          # cloudflare
+  tls_dns_api_key:                           # text
+  tls_dns_propagation_timeout: false         # bool
+  tls_dns_propagation_timeout_period:        # int 1..
+  tls_dns_propagation_delay:                 # int 1..
+  tls_dns_propagation_resolvers:             # address
+  tls_dns_ech_domain:                        # host name
+  accesslist:                                # name of an accesslist
+  client_ip_headers:                         # list: name of a header
+  proxy_protocol_allow:                      # list: network
+  disable_superuser: 0                       # 0 | 1
+  grace_period: 10                           # int 1..20
+  http_versions: [h1, h2]                    # list: h1 | h2 | h3
+  timeout_read_body:                         # int 0..
+  timeout_read_header:                       # int 0..
+  timeout_write:                             # int 0..
+  timeout_idle:                              # int 0..
+  log_credentials: false                     # bool
+  log_access_plain: false                    # bool
+  log_access_plain_keep: 10                  # int 1..
+  log_level:                                 # DEBUG | WARN | ERROR | PANIC | FATAL
+  dyn_dns_simple_http:                       # URL
+  dyn_dns_interface:                         # interface
+  dyn_dns_interval:                          # int 1..2147483647
+  dyn_dns_ip_versions:                       # ipv4 | ipv6
+  dyn_dns_ttl:                               # int 0..2147483647
+  dyn_dns_update_only: false                 # bool
+  auth_provider:                             # authelia | authentik
+  auth_to_domain:                            # host name
+  auth_to_port:                              # port
+  auth_to_tls: 0                             # 0 | 1
+  auth_to_uri:                               # text
+  copy_headers:                              # list: name of a header
+  reverseproxy:
+    reverse:
+      - enabled: true                        # bool
+        from_domain:                         # host name; required
+        from_port:                           # port
+        accesslist:                          # name of an accesslist
+        basicauth:                           # list: name of a basicauth
+        description:                         # text
+        header:                              # list: name of a header
+        dns_challenge: false                 # bool
+        dns_challenge_override_domain:       # host name
+        custom_certificate:                  # certificate
+        access_log: false                    # bool
+        dyn_dns: false                       # bool
+        acme_passthrough:                    # host name
+        disable_tls: 0                       # 0 | 1
+        client_auth_mode:                    # request | require | verify_if_given
+        client_auth_trust_pool:              # list: certificate
+        uuid:                                # UUID
+    subdomain:
+      - enabled: true                        # bool
+        reverse:                             # name of a reverse; required
+        from_domain:                         # host name; required
+        accesslist:                          # name of an accesslist
+        basicauth:                           # list: name of a basicauth
+        header:                              # list: name of a header
+        description:                         # text
+        dyn_dns: false                       # bool
+        acme_passthrough:                    # host name
+        client_auth_mode:                    # request | require | verify_if_given
+        client_auth_trust_pool:              # list: certificate
+        uuid:                                # UUID
+    handle:
+      - enabled: true                        # bool
+        reverse:                             # name of a reverse; required
+        subdomain:                           # name of a subdomain
+        handle_type: handle                  # handle | handle_path
+        handle_path:                         # text
+        accesslist:                          # name of an accesslist
+        basicauth:                           # list: name of a basicauth
+        header:                              # list: name of a header
+        handle_directive: reverse_proxy      # reverse_proxy | redir
+        to_domain:                           # list: host name; required
+        to_port:                             # port
+        to_path:                             # text
+        forward_auth: false                  # bool
+        http_tls: 0                          # 0 | 1 | 2
+        http_version:                        # http1 | http2 | http3
+        http_keepalive:                      # int 0..86400
+        http_tls_insecure_skip_verify: false # bool
+        http_tls_trusted_ca_certs:           # certificate
+        http_tls_server_name:                # host name
+        lb_policy:                           # first | round_robin | least_conn | ip_hash | client_ip_hash | uri_hash
+        lb_retries:                          # int 1..
+        lb_try_duration:                     # int 1..
+        lb_try_interval:                     # int
+        passive_health_fail_duration:        # int 1..
+        passive_health_max_fails:            # int 2..
+        passive_health_unhealthy_status:     # text
+        passive_health_unhealthy_latency:    # int 1..
+        passive_health_unhealthy_request_count:  # int 1..
+        description:                         # text
+        health_uri:                          # text
+        health_upstream:                     # address:port
+        health_port:                         # int 1..65535
+        health_interval:                     # int 1..
+        health_passes:                       # int 1..
+        health_fails:                        # int 1..
+        health_timeout:                      # int 1..
+        health_status:                       # text
+        health_body:                         # text
+        health_follow_redirects: false       # bool
+        uuid:                                # UUID
+    accesslist:
+      - accesslist_name:                     # text; required
+        client_ips:                          # list: address or network; required
+        accesslist_invert: false             # bool
+        http_response_code:                  # int 100..599
+        http_response_message:               # text
+        request_matcher: client_ip           # client_ip | remote_ip
+        description:                         # text
+        uuid:                                # UUID
+    basicauth:
+      - basicauthuser:                       # text; required
+        hash_algorithm: bcrypt               # argon2id | bcrypt
+        basicauthpass:                       # password or its hash; required
+        description:                         # text
+        uuid:                                # UUID
+    header:
+      - header_up_down: header_up            # header_up | header_down | header
+        header_type:                         # text; required
+        header_value:                        # text
+        header_replace:                      # text
+        header_defer: false                  # bool
+        description:                         # text
+        uuid:                                # UUID
+    layer4:
+      - enabled: true                        # bool
+        sequence:                            # int 1..99999; automatic
+        type: listener_wrappers              # listener_wrappers | packet_conn_wrappers | global
+        protocol: tcp                        # tcp | udp
+        from_port:                           # port
+        from_domain:                         # list: host name
+        from_openvpn_modes:                  # auth_sha256_normal | auth_sha256_inverse | auth_sha512_normal | auth_sha512_inverse | crypt | crypt2_client | crypt2_server
+        from_openvpn_static_key:             # list: name of a layer4openvpn
+        matchers: tlssni                     # any | dns | http | httphost | openvpn | postgres | proxy_protocol | quic | quicsni | rdp | socks4 | socks5 | ssh | tls | tlssni | winbox | wireguard | xmpp
+        invert_matchers: false               # bool
+        to_domain:                           # list: host name; required
+        terminate_tls: false                 # bool
+        to_port:                             # port; required
+        originate_tls:                       # tls | tls_insecure_skip_verify
+        proxy_protocol:                      # v1 | v2
+        lb_policy:                           # first | ip_hash | least_conn | random_choose | round_robin
+        lb_try_duration:                     # int 1..
+        lb_try_interval:                     # int 1..
+        active_health_port:                  # int 1..65535
+        active_health_interval:              # int 1..
+        active_health_timeout:               # int 1..
+        passive_health_fail_duration:        # int 1..
+        passive_health_max_fails:            # int 1..
+        passive_health_unhealthy_connection_count:  # int 1..
+        remote_ip:                           # list: address or network
+        description:                         # text
+        uuid:                                # UUID
+    layer4openvpn:
+      - static_key:                          # text; required
+        description:                         # text; required
+        uuid:                                # UUID
+```
+
+## nginx
+
+Plugin: os-nginx
+
+```yaml
+nginx:
+  enabled: false                             # bool
+  ban_ttl: 4320                              # int 0..
+  webgui:
+    limitnetworks: false                     # bool
+  http:
+    workerprocesses: 1                       # int 1..
+    workerconnections: 1024                  # int 1..
+    sendfile: false                          # bool
+    keepalive_timeout:                       # int
+    reset_timedout: false                    # bool
+    default_type:                            # text
+    server_names_hash_bucket_size:           # int 1..
+    server_names_hash_max_size:              # int 1..
+    variables_hash_max_size:                 # int 1..
+    variables_hash_bucket_size:              # int 1..
+    ban_response: 403                        # 403 | 444
+    log_perm_ban: false                      # bool
+    bots_ua: [Python-urllib, Nmap, python-requests, libwww-perl, MJ12bot, Jorgee, fasthttp, libwww, Telesphoreo, A6-Indexer, ltx71, okhttp, ZmEu, sqlmap, LMAO/2.0, l9explore, l9tcpid, Masscan, zgrab, Ronin/2.0, Hakai/2.0, Indy\sLibrary, "^Mozilla/[\d\.]+$", Morfeus\sFucking\sScanner, "MSIE\s[0-6]\.\d+"] # list: text
+    headers_more_enable: false               # bool
+  userlist:
+    - name:                                  # text; required
+      users:                                 # list: name of a credential; required
+      uuid:                                  # UUID
+  credential:
+    - username:                              # text; required
+      password:                              # text; required
+      uuid:                                  # UUID
+  upstream:
+    - description:                           # text; required
+      serverentries:                         # list: name of an upstream_server; required
+      load_balancing_algorithm:              # ip_hash
+      keepalive:                             # int 0..
+      keepalive_requests:                    # int 1..
+      keepalive_timeout:                     # int 1..
+      host_port:                             # int 1..
+      x_forwarded_host_verbatim: false       # bool
+      proxy_protocol: false                  # bool
+      store: false                           # bool
+      tls_enable: false                      # bool
+      tls_client_certificate:                # certificate
+      tls_name_override:                     # host name
+      tls_protocol_versions:                 # list: TLSv1 | TLSv1.1 | TLSv1.2 | TLSv1.3
+      tls_session_reuse: true                # bool
+      tls_trusted_certificate:               # list: certificate
+      tls_verify: true                       # bool
+      tls_verify_depth:                      # int 1..
+      uuid:                                  # UUID
+  upstream_server:
+    - description:                           # text; required
+      server:                                # host name; required
+      port:                                  # port; required
+      priority:                              # int 0..; required
+      max_conns:                             # int
+      max_fails:                             # int
+      fail_timeout:                          # int
+      no_use:                                # down | backup
+      uuid:                                  # UUID
+  location:
+    - description:                           # text; required
+      urlpattern:                            # text; required
+      matchtype:                             # = | ~ | ~* | ^~
+      enable_secrules: false                 # bool
+      enable_learning_mode: false            # bool
+      secrules_errorpage:                    # name of an errorpage
+      xss_block_score:                       # int
+      sqli_block_score:                      # int
+      custom_policy:                         # list: name of a custom_policy
+      upstream:                              # name of an upstream
+      path_prefix:                           # text
+      cache_path:                            # name of a cache_path
+      cache_use_stale:                       # list: error | timeout | invalid_header | updating | http_403 | http_404 | http_429 | http_500 | http_502 | http_503 | http_504
+      cache_methods:                         # list: POST
+      cache_min_uses: 1                      # int
+      cache_valid:                           # int
+      proxy_cache_valid:                     # list: name of a proxy_cache_valid
+      cache_background_update: false         # bool
+      cache_lock: false                      # bool
+      cache_revalidate: false                # bool
+      root:                                  # text
+      rewrites:                              # list: name of a http_rewrite
+      index:                                 # list: text
+      autoindex: false                       # bool
+      authbasic:                             # text
+      authbasicuserfile:                     # name of an userlist
+      advanced_acl: false                    # bool
+      force_https:                           # text
+      php_enable: false                      # bool
+      php_override_scriptname:               # text
+      limit_request_connections:             # list: name of a limit_request_connection
+      max_body_size:                         # text
+      body_buffer_size:                      # text
+      honeypot: false                        # bool
+      websocket: false                       # bool
+      upstream_keepalive: false              # bool
+      proxy_buffer_size:                     # int 1..
+      proxy_buffers_count:                   # int 1..
+      proxy_buffers_size:                    # int 1..
+      proxy_busy_buffers_size:               # int 1..
+      proxy_ignore_client_abort: false       # bool
+      proxy_request_buffering: true          # bool
+      proxy_buffering: true                  # bool
+      proxy_read_timeout:                    # int 1..
+      proxy_send_timeout:                    # int 1..
+      ip_acl:                                # name of an ip_acl
+      satisfy:                               # any | all
+      proxy_max_temp_file_size:              # int 0..
+      proxy_ssl_server_name: false           # bool
+      errorpages:                            # list: name of an errorpage
+      proxy_intercept_errors: Inherit        # Inherit | on | off
+      uuid:                                  # UUID
+  custom_policy:
+    - name:                                  # text; required
+      naxsi_rules:                           # list: name of a naxsi_rule; required
+      value:                                 # int; required
+      operator: ">="                         # >= | > | < | <=
+      action: BLOCK                          # BLOCK | ALLOW | DROP | LOG
+      uuid:                                  # UUID
+  naxsi_rule:
+    - description:                           # text; required
+      ruletype:                              # main | basic; required
+      message:                               # text
+      identifier:                            # list: text; required
+      dollar_url:                            # text
+      match_value:                           # text
+      match_type: id                         # id | wl
+      negate: false                          # bool
+      score:                                 # int
+      regex: false                           # bool
+      args: false                            # bool
+      url: false                             # bool
+      headers: false                         # bool
+      body: false                            # bool
+      dollar_args_var:                       # text
+      dollar_body_var:                       # text
+      dollar_headers_var:                    # text
+      file_extension: false                  # bool
+      raw_body: false                        # bool
+      name: false                            # bool
+      uuid:                                  # UUID
+  http_server:
+    - servername:                            # list: text; required
+      syslog_targets:                        # list: name of a syslog_target
+      listen_http_address:                   # list: text
+      listen_https_address:                  # list: text
+      default_server: false                  # bool
+      tls_reject_handshake: false            # bool
+      proxy_protocol: false                  # bool
+      trusted_proxies:                       # list: text
+      trusted_proxies_alias:                 # name of an alias
+      real_ip_source:                        # X-Real-IP | X-Forwarded-For | proxy_protocol | CF-Connecting-IP
+      locations:                             # list: name of a location
+      rewrites:                              # list: name of a http_rewrite
+      root:                                  # text
+      certificate:                           # certificate
+      ca:                                    # list: certificate
+      verify_client: off                     # off | on | optional | optional_no_ca
+      access_log_format: main                # main | main_ext | anonymized | disabled
+      error_log_level: error                 # emerg | alert | crit | error | warn | notice | info
+      log_handshakes: true                   # bool
+      enable_acme_support: true              # bool
+      charset:                               # utf-8
+      https_only: false                      # bool
+      http2: true                            # bool
+      enable_http3: false                    # bool
+      tls_protocols: [TLSv1.2, TLSv1.3]      # list: TLSv1.2 | TLSv1.3
+      tls_ciphers:                           # text
+      tls_ecdh_curve:                        # text
+      tls_prefer_server_ciphers: true        # bool
+      resolver:                              # name of a resolver
+      ocsp_stapling: false                   # bool
+      ocsp_verify: false                     # bool
+      block_nonpublic_data: false            # bool
+      disable_bot_protection: false          # bool
+      disable_gzip: false                    # bool
+      naxsi_whitelist_srcip:                 # list: text
+      naxsi_extensive_log: false             # bool
+      sendfile: true                         # bool
+      client_header_buffer_size: 1           # int 1..
+      large_client_header_buffers_number: 4  # int 1..
+      large_client_header_buffers_size: 8    # int 1..
+      security_header:                       # name of a security_header
+      limit_request_connections:             # list: name of a limit_request_connection
+      max_body_size:                         # text
+      body_buffer_size:                      # text
+      ip_acl:                                # name of an ip_acl
+      advanced_acl_server:                   # authentication server
+      satisfy:                               # any | all
+      zero_rtt: false                        # bool
+      errorpages:                            # list: name of an errorpage
+      proxy_intercept_errors: false          # bool
+      uuid:                                  # UUID
+  stream_server:
+    - listen_address:                        # list: text
+      syslog_targets:                        # list: name of a syslog_target
+      udp: false                             # bool
+      trusted_proxies:                       # list: text
+      proxy_protocol: false                  # bool
+      certificate:                           # certificate
+      ca:                                    # certificate
+      verify_client: off                     # off | on | optional | optional_no_ca
+      access_log_format: main                # main | main_ext | anonymized | disabled
+      error_log_level: info                  # emerg | alert | crit | error | warn | notice | info
+      route_field: upstream                  # upstream | sni_upstream_map
+      upstream:                              # name of an upstream
+      sni_upstream_map:                      # name of a sni_hostname_upstream_map
+      ip_acl:                                # name of an ip_acl
+      proxy_responses:                       # int 0..
+      proxy_connect_timeout:                 # int 0..
+      proxy_timeout:                         # int 0..
+      uuid:                                  # UUID
+  sni_hostname_upstream_map:
+    - description:                           # text; required
+      uuid:                                  # UUID
+      entries:
+        - hostname:                          # host name; required
+          upstream:                          # name of an upstream; required
+  ip_acl:
+    - description:                           # text; required
+      default_action:                        # deny | allow
+      uuid:                                  # UUID
+      entries:
+        - network:                           # address or network; required
+          action: deny                       # deny | allow
+  resolver:
+    - description:                           # text; required
+      address:                               # list: text; required
+      valid:                                 # int 1..
+      ipv4_off: false                        # bool
+      ipv6_off: false                        # bool
+      timeout:                               # int 1..
+      uuid:                                  # UUID
+  http_rewrite:
+    - description:                           # text; required
+      source:                                # text; required
+      destination:                           # text; required
+      flag:                                  # break | last | redirect | permanent
+      uuid:                                  # UUID
+  security_header:
+    - description:                           # text; required
+      referrer:                              # no-referrer | no-referrer-when-downgrade | same-origin | origin | strict-origin | strict-origin-when-cross-origin | origin-when-cross-origin | unsafe-url
+      xssprotection:                         # 1; mode=block | 0 | 1
+      content_type_options: false            # bool
+      strict_transport_security_time:        # int
+      strict_transport_security_include_subdomains: true # bool
+      strict_transport_security_preload: false # bool
+      enable_csp: false                      # bool
+      csp_log_violations: false              # bool
+      csp_report_only: false                 # bool
+      csp_default_src_enabled: false         # bool
+      csp_default_src_data_urls: false       # bool
+      csp_default_src_http_urls:             # list: text
+      csp_default_src_inline: false          # bool
+      csp_default_src_eval: false            # bool
+      csp_default_src_self: false            # bool
+      csp_default_src_blob: false            # bool
+      csp_default_src_mediastream: false     # bool
+      csp_default_src_filesystem: false      # bool
+      csp_default_src_none: false            # bool
+      csp_script_src_enabled: false          # bool
+      csp_script_src_data_urls: false        # bool
+      csp_script_src_http_urls:              # list: text
+      csp_script_src_inline: false           # bool
+      csp_script_src_eval: false             # bool
+      csp_script_src_self: false             # bool
+      csp_script_src_blob: false             # bool
+      csp_script_src_mediastream: false      # bool
+      csp_script_src_filesystem: false       # bool
+      csp_script_src_none: false             # bool
+      csp_img_src_enabled: false             # bool
+      csp_img_src_data_urls: false           # bool
+      csp_img_src_http_urls:                 # list: text
+      csp_img_src_inline: false              # bool
+      csp_img_src_eval: false                # bool
+      csp_img_src_self: false                # bool
+      csp_img_src_blob: false                # bool
+      csp_img_src_mediastream: false         # bool
+      csp_img_src_filesystem: false          # bool
+      csp_img_src_none: false                # bool
+      csp_style_src_enabled: false           # bool
+      csp_style_src_data_urls: false         # bool
+      csp_style_src_http_urls:               # list: text
+      csp_style_src_inline: false            # bool
+      csp_style_src_eval: false              # bool
+      csp_style_src_self: false              # bool
+      csp_style_src_blob: false              # bool
+      csp_style_src_mediastream: false       # bool
+      csp_style_src_filesystem: false        # bool
+      csp_style_src_none: false              # bool
+      csp_media_src_enabled: false           # bool
+      csp_media_src_data_urls: false         # bool
+      csp_media_src_http_urls:               # list: text
+      csp_media_src_inline: false            # bool
+      csp_media_src_eval: false              # bool
+      csp_media_src_self: false              # bool
+      csp_media_src_blob: false              # bool
+      csp_media_src_mediastream: false       # bool
+      csp_media_src_filesystem: false        # bool
+      csp_media_src_none: false              # bool
+      csp_font_src_enabled: false            # bool
+      csp_font_src_data_urls: false          # bool
+      csp_font_src_http_urls:                # list: text
+      csp_font_src_inline: false             # bool
+      csp_font_src_eval: false               # bool
+      csp_font_src_self: false               # bool
+      csp_font_src_blob: false               # bool
+      csp_font_src_mediastream: false        # bool
+      csp_font_src_filesystem: false         # bool
+      csp_font_src_none: false               # bool
+      csp_frame_src_enabled: false           # bool
+      csp_frame_src_data_urls: false         # bool
+      csp_frame_src_http_urls:               # list: text
+      csp_frame_src_inline: false            # bool
+      csp_frame_src_eval: false              # bool
+      csp_frame_src_self: false              # bool
+      csp_frame_src_blob: false              # bool
+      csp_frame_src_mediastream: false       # bool
+      csp_frame_src_filesystem: false        # bool
+      csp_frame_src_none: false              # bool
+      csp_frame_ancestors_enabled: false     # bool
+      csp_frame_ancestors_data_urls: false   # bool
+      csp_frame_ancestors_http_urls:         # list: text
+      csp_frame_ancestors_self: false        # bool
+      csp_frame_ancestors_blob: false        # bool
+      csp_frame_ancestors_mediastream: false # bool
+      csp_frame_ancestors_filesystem: false  # bool
+      csp_frame_ancestors_none: false        # bool
+      csp_connect_src_enabled: false         # bool
+      csp_connect_src_http_urls:             # list: text
+      csp_connect_src_none: false            # bool
+      csp_worker_src_enabled: false          # bool
+      csp_worker_src_data_urls: false        # bool
+      csp_worker_src_http_urls:              # list: text
+      csp_worker_src_inline: false           # bool
+      csp_worker_src_eval: false             # bool
+      csp_worker_src_self: false             # bool
+      csp_worker_src_blob: false             # bool
+      csp_worker_src_filesystem: false       # bool
+      csp_worker_src_none: false             # bool
+      csp_form_action_enabled: false         # bool
+      csp_form_action_data_urls: false       # bool
+      csp_form_action_http_urls:             # list: text
+      csp_form_action_inline: false          # bool
+      csp_form_action_eval: false            # bool
+      csp_form_action_self: false            # bool
+      csp_form_action_blob: false            # bool
+      csp_form_action_mediastream: false     # bool
+      csp_form_action_filesystem: false      # bool
+      csp_form_action_none: false            # bool
+      uuid:                                  # UUID
+  limit_zone:
+    - description:                           # text; required
+      key: binary_remote_addr                # binary_remote_addr
+      rate_unit: r/s                         # r/s | r/m
+      size: 10                               # int 1..
+      rate: 20                               # int 1..
+      uuid:                                  # UUID
+  errorpage:
+    - name:                                  # text; required
+      statuscodes:                           # list: 400 | 401 | 403 | 404 | 405 | 407 | 408 | 410 | 415 | 429 | 431 | 500 | 501 | 502 | 503 | 504; required
+      pagecontent:                           # Base64
+      redirect:                              # URL
+      response:                              # 200 | 300 | 301 | 302 | 401 | 403 | 404 | 451 | 500 | 503
+      uuid:                                  # UUID
+  tls_fingerprint:
+    - description:                           # text; required
+      user_agent:                            # text; required
+      trusted: false                         # bool
+      curves:                                # text
+      ciphers:                               # text; required
+      uuid:                                  # UUID
+  limit_request_connection:
+    - limit_zone:                            # list: name of a limit_zone; required
+      connection_count: 5                    # int 1..
+      burst:                                 # int 1..
+      nodelay: true                          # bool
+      description:                           # text; required
+      uuid:                                  # UUID
+  cache_path:
+    - path:                                  # text; required
+      size:                                  # int 10..
+      inactive:                              # int 1..
+      use_temp_path: false                   # bool
+      max_size:                              # int 1..
+      uuid:                                  # UUID
+  proxy_cache_valid:
+    - description:                           # text; required
+      code: [any]                            # list: text
+      valid:                                 # int 1..; required
+      uuid:                                  # UUID
+  syslog_target:
+    - description:                           # text; required
+      host:                                  # host name; required
+      port:                                  # port
+      facility: local7                       # kern | user | mail | daemon | auth | intern | lpr | news | uucp | clock | authpriv | ftp | ntp | audit | alert | cron | local0 | local1 | local2 | local3 | local4 | local5 | local6 | local7
+      severity: error                        # debug | info | notice | warn | error | crit | alert | emerg
+      tag:                                   # text
+      nohostname: false                      # bool
+      uuid:                                  # UUID
+```
+
+## squid
+
+Plugin: os-squid
+
+```yaml
+squid:
+  enabled: false                             # bool
+  error_pages:                               # opnsense | custom
+  icp_port:                                  # int 1..65535
+  alternate_dns_servers:                     # list: text
+  forwarded_for_handling:                    # on | off | transparent | delete | truncate
+  uri_whitespace_handling:                   # strip | deny | allow | encode | chop
+  enable_pinger: true                        # bool
+  use_via_header: false                      # bool
+  suppress_version: false                    # bool
+  connecttimeout:                            # int 1..120
+  visible_email:                             # email address
+  visible_hostname:                          # text
+  error_pages_template:                      # text
+  logging:
+    ignore_log_acl:                          # list: text
+    target:                                  # file_extendend | file_json | syslog | syslog_json
+    enabled:
+      access_log: true                       # bool
+      store_log: true                        # bool
+  cache:
+    local:
+      enabled: false                         # bool
+      directory: /var/squid/cache            # text
+      cache_mem: 256                         # int 0..
+      maximum_object_size:                   # int 1..99999
+      maximum_object_size_in_memory:         # int 1..99999
+      memory_cache_mode:                     # always | disk | network
+      size: 100                              # int 1..
+      swap_timeout:                          # int 0..
+      max_swap_rate:                         # int 0..
+      slot_size:                             # int 4096..
+      cache_linux_packages: false            # bool
+      cache_windows_updates: false           # bool
+  traffic:
+    enabled: false                           # bool
+    max_download_size:                       # int 1..
+    max_upload_size:                         # int 1..
+    overall_bandwidth_trotteling:            # int 1..
+    per_host_trotteling:                     # int 1..
+  parentproxy:
+    enabled: false                           # bool
+    host:                                    # host name
+    enableauth: false                        # bool
+    user: username                           # text
+    password: password                       # text
+    port:                                    # port
+    localdomains:                            # list: text
+    localips:                                # list: text
+  forward:
+    interfaces:                              # list: interface
+    port: 3128                               # int 1..65535
+    sslbumpport: 3129                        # int 1..65535
+    sslbump: false                           # bool
+    sslurlonly: false                        # bool
+    sslcertificate:                          # certificate
+    sslnobumpsites:                          # list: text
+    workers:                                 # int 1..100
+    ssl_crtd_storage_max_size: 4             # int 1..65535
+    sslcrtd_children: 5                      # int 1..32
+    snmp_enable: false                       # bool
+    snmp_port: 3401                          # int 1..65535
+    snmp_password: public                    # text
+    ftp_interfaces:                          # list: interface
+    ftp_port: 2121                           # int 1..65535
+    ftp_transparent_mode: false              # bool
+    add_acl_for_interface_subnets: true      # bool
+    transparent_mode: false                  # bool
+    acl:
+      allowed_subnets:                       # list: text
+      unrestricted:                          # list: text
+      banned_hosts:                          # list: text
+      allow_whitelist_banned_hosts: true     # bool
+      white_list:                            # list: text
+      black_list:                            # list: text
+      browser:                               # list: text
+      mime_type:                             # list: text
+      googleapps:                            # host name
+      youtube:                               # strict | moderate
+      safe_ports: ["80:http", "21:ftp", "443:https", "70:gopher", "210:wais", "1025-65535:unregistered ports", "280:http-mgmt", "488:gss-http", "591:filemaker", "777:multiling http"] # list: text
+      ssl_ports: ["443:https"]               # list: text
+      remote_acls:
+        - enabled: true                      # bool
+          filename:                          # text; required
+          url:                               # URL; required
+          username:                          # text
+          password:                          # text
+          filter:                            # list: text
+          ssl_no_verify: false               # bool
+          description:                       # text; required
+          uuid:                              # UUID
+    icap:
+      enabled: false                         # bool
+      request_url:                           # text
+      response_url:                          # text
+      send_client_ip: true                   # bool
+      send_username: false                   # bool
+      encode_username: false                 # bool
+      username_header: X-Username            # text
+      enable_preview: true                   # bool
+      preview_size: 1024                     # int
+      options_ttl: 60                        # int
+      exclude:                               # list: text
+    authentication:
+      method:                                # list: authentication server
+      auth_enforce_group:                    # list: group
+      realm:                                 # text
+      credentialsttl:                        # int 1..
+      children:                              # int 1..
+  pac:
+    proxy:
+      - name:                                # text; required
+        proxy_type:                          # PROXY | DIRECT | HTTP | HTTPS | SOCKS | SOCKS4 | SOCKS5; required
+        url:                                 # text
+        description:                         # text
+        uuid:                                # UUID
+    match:
+      - name:                                # text; required
+        description:                         # text
+        negate: false                        # bool
+        match_type:                          # url_matches | hostname_matches | dns_domain_is | destination_in_net | my_ip_in_net | plain_hostname | is_resolvable | dns_domain_levels | weekday_range | date_range | time_range; required
+        hostname:                            # text
+        url:                                 # text
+        network:                             # address or network
+        domain_level_from:                   # int 0..
+        domain_level_to:                     # int 0..
+        time_from:                           # int 0..
+        time_to:                             # int 0..23
+        date_from: JAN                       # JAN | FEB | MAR | APR | MAY | JUN | JUL | AUG | SEP | OCT | NOV | DEC
+        date_to: JAN                         # JAN | FEB | MAR | APR | MAY | JUN | JUL | AUG | SEP | OCT | NOV | DEC
+        weekday_from: MON                    # MON | TUE | WED | THU | FRI | SAT | SUN
+        weekday_to: MON                      # MON | TUE | WED | THU | FRI | SAT | SUN
+        uuid:                                # UUID
+    rule:
+      - enabled: true                        # bool
+        description:                         # text
+        matches:                             # list: name of a match; required
+        join_type:                           # and | or; required
+        match_type:                          # if | unless; required
+        proxies:                             # list: name of a proxy; required
+        uuid:                                # UUID
+```
+
+## c_icap
+
+Plugin: os-c-icap
+
+```yaml
+c_icap:
+  enabled: false                             # bool
+  timeout: 300                               # int
+  maxkeepaliverequests: 100                  # int
+  keepalivetimeout: 600                      # int
+  startservers: 3                            # int
+  maxservers: 10                             # int
+  minsparethreads: 10                        # int
+  maxsparethreads: 20                        # int
+  threadsperchild: 10                        # int
+  maxrequestsperchild: 0                     # int
+  listenaddress: "::1"                       # address
+  serveradmin:                               # text
+  servername:                                # text
+  enable_accesslog: true                     # bool
+  local_squid: true                          # bool
+  antivirus:
+    enable_clamav: false                     # bool
+    scanfiletypes: [TEXT, DATA, EXECUTABLE, ARCHIVE, GIF, JPEG, MSOFFICE] # list: TEXT | DATA | EXECUTABLE | ARCHIVE | GIF | JPEG | MSOFFICE
+    sendpercentdata: 5                       # int
+    startsendpercentdataafter: 2M            # text
+    allow204responses: true                  # bool
+    passonerror: false                       # bool
+    maxobjectsize: 5M                        # text
+```
+
+## relayd
+
+Plugin: os-relayd
+
+```yaml
+relayd:
+  enabled: false                             # bool
+  interval:                                  # int 1..
+  log:                                       # updates | all
+  prefork:                                   # int 1..
+  timeout:                                   # int 1..
+  host:
+    - enabled: true                          # bool
+      name:                                  # text; required
+      address:                               # text; required
+      ip_ttl:                                # int 1..
+      priority:                              # int 1..
+      retry:                                 # int 1..
+      uuid:                                  # UUID
+  table:
+    - name:                                  # text; required
+      enabled: true                          # bool
+      hosts:                                 # list: name of a host; required
+      uuid:                                  # UUID
+  tablecheck:
+    - name:                                  # text; required
+      type: icmp                             # icmp | tcp | tls | send | script | http
+      path:                                  # text
+      host:                                  # text
+      code:                                  # int
+      digest:                                # text
+      data:                                  # text
+      expect:                                # text
+      ssl: false                             # bool
+      uuid:                                  # UUID
+  virtualserver:
+    - name:                                  # text; required
+      enabled: true                          # bool
+      type: relay                            # relay | redirect
+      listen_address:                        # text; required
+      listen_proto: tcp                      # tcp | udp
+      listen_startport:                      # port 1..65535; required
+      listen_endport:                        # port 1..65535
+      listen_interface:                      # interface
+      transport_type: forward                # forward | route
+      routing_interface:                     # interface
+      transport_table:                       # name of a table; required
+      transport_port:                        # port 1..65535
+      transport_interval:                    # int 2..
+      transport_timeout:                     # int 1..
+      transport_tablemode: roundrobin        # hash | least-states | loadbalance | random | roundrobin | source-hash
+      transport_tablecheck:                  # name of a tablecheck; required
+      backuptransport_table:                 # name of a table
+      backuptransport_interval:              # int 2..
+      backuptransport_timeout:               # int 1..
+      backuptransport_tablecheck:            # name of a tablecheck
+      backuptransport_tablemode: roundrobin  # hash | least-states | loadbalance | random | roundrobin | source-hash
+      sessiontimeout:                        # int 1..2147483647
+      stickyaddress: false                   # bool
+      protocol:                              # name of a protocol
+      uuid:                                  # UUID
+  protocol:
+    - name:                                  # text; required
+      type: tcp                              # tcp | dns | http
+      options:                               # text
+      uuid:                                  # UUID
+```
+
+## stunnel
+
+Plugin: os-stunnel
+
+```yaml
+stunnel:
+  enabled: true                              # bool
+  chroot: false                              # bool
+  enable_ident_server: false                 # bool
+  services:
+    - enabled: true                          # bool
+      accept_port:                           # int 1..65535; required
+      accept_address: 127.0.0.1              # address
+      connect_address:                       # host name; required
+      connect_port:                          # int 1..65535; required
+      protocol:                              # imap | ldap | nntp | pop3 | smtp
+      cacert:                                # list: certificate
+      enable_crl: false                      # bool
+      clientmode: false                      # bool
+      ciphers: [TLS_AES_128_GCM_SHA256, TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256, ECDHE-ECDSA-AES128-GCM-SHA256, ECDHE-RSA-AES128-GCM-SHA256, ECDHE-ECDSA-AES256-GCM-SHA384, ECDHE-RSA-AES256-GCM-SHA384, ECDHE-ECDSA-CHACHA20-POLY1305, ECDHE-RSA-CHACHA20-POLY1305, DHE-RSA-AES128-GCM-SHA256, DHE-RSA-AES256-GCM-SHA384] # list: text
+      servercert:                            # certificate; required
+      description:                           # text
+      uuid:                                  # UUID
+```
+
+## frr
+
+Plugin: os-frr
+
+```yaml
+frr:
+  enabled: false                             # bool
+  manual_config: false                       # bool
+  profile: traditional                       # traditional | datacenter
+  enablecarp: false                          # bool
+  enablesyslog: true                         # bool
+  enablesnmp: false                          # bool
+  sysloglevel: notifications                 # critical | emergencies | errors | alerts | warnings | notifications | informational | debugging
+  fwrules: true                              # bool
+  bgp:
+    enabled: false                           # bool
+    asnumber: 65551                          # int 1..4294967295
+    distance:                                # int 1..255
+    routerid:                                # IPv4 address
+    graceful: false                          # bool
+    networkimportcheck: true                 # bool
+    enforce_first_as: true                   # bool
+    logneighborchanges: false                # bool
+    networks:                                # list: network
+    bestpath:                                # list: as-path confed | as-path multipath-relax | compare-routerid | peer-type multipath-relax | aigp | med missing-as-worst
+    maximumpaths:                            # int 1..128
+    maximumpathsibgp:                        # int 1..128
+    neighbors:
+      - enabled: true                        # bool
+        description:                         # text
+        address:                             # address; required
+        family: [ipv4]                       # list: ipv4 | ipv6
+        remote_as_mode:                      # internal | external
+        remoteas:                            # int 1..4294967295
+        localas:                             # int 1..4294967295
+        localasoptions:                      # no-prepend | no-prepend replace-as
+        password:                            # text
+        weight:                              # int 0..65535
+        localip:                             # address
+        updatesource:                        # interface
+        linklocalinterface:                  # interface
+        nexthopself: false                   # bool
+        nexthopselfall: false                # bool
+        multihop: false                      # bool
+        rrclient: false                      # bool
+        soft_reconfiguration_inbound: false  # bool
+        bfd: false                           # bool
+        bfd_strict: false                    # bool
+        keepalive:                           # int 1..1000
+        holddown:                            # int 3..3000
+        connecttimer:                        # int 1..65000
+        defaultoriginate: false              # bool
+        asoverride: false                    # bool
+        removeprivateas:                     # remove-private-AS | remove-private-AS all | remove-private-AS replace-AS | remove-private-AS all replace-AS
+        allowas_in:                          # 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | origin
+        disable_connected_check: false       # bool
+        attributeunchanged:                  # as-path | next-hop | med
+        capabilities:                        # list: extended-nexthop | dynamic | fqdn | link-local
+        linked_prefixlist_in:                # name of a prefixlist
+        linked_prefixlist_out:               # name of a prefixlist
+        linked_routemap_in:                  # name of a routemap
+        linked_routemap_out:                 # name of a routemap
+        peergroup:                           # name of a peergroup
+        uuid:                                # UUID
+    aspaths:
+      - enabled: true                        # bool
+        description:                         # text
+        number:                              # int 0..4294967295; required
+        action:                              # permit | deny; required
+        as:                                  # text; required
+        uuid:                                # UUID
+    prefixlists:
+      - enabled: true                        # bool
+        description:                         # text
+        name:                                # text; required
+        version: IPv4                        # IPv4 | IPv6
+        seqnumber:                           # int 1..4294967294; required
+        action:                              # permit | deny; required
+        network:                             # text; required
+        uuid:                                # UUID
+    communitylists:
+      - enabled: true                        # bool
+        description:                         # text
+        number:                              # int 1..500; required
+        seqnumber:                           # int 10..99; required
+        action:                              # permit | deny; required
+        community:                           # text; required
+        uuid:                                # UUID
+    routemaps:
+      - enabled: true                        # bool
+        description:                         # text
+        name:                                # text; required
+        action:                              # permit | deny; required
+        id:                                  # int 1..65535; required
+        match:                               # list: name of an aspath
+        match2:                              # list: name of a prefixlist
+        match3:                              # list: name of a communitylist
+        set:                                 # text
+        uuid:                                # UUID
+    peergroups:
+      - enabled: true                        # bool
+        name:                                # text; required
+        remote_as_mode:                      # internal | external
+        remoteas:                            # int 1..4294967295
+        family: [ipv4]                       # list: ipv4 | ipv6
+        listenranges:                        # list: network
+        updatesource:                        # interface
+        nexthopself: false                   # bool
+        defaultoriginate: false              # bool
+        linked_prefixlist_in:                # name of a prefixlist
+        linked_prefixlist_out:               # name of a prefixlist
+        linked_routemap_in:                  # name of a routemap
+        linked_routemap_out:                 # name of a routemap
+        uuid:                                # UUID
+    redistributions:
+      - enabled: true                        # bool
+        description:                         # text
+        redistribute: connected              # ospf | connected | kernel | rip | static
+        linked_routemap:                     # name of a routemap
+        uuid:                                # UUID
+  ospf:
+    enabled: false                           # bool
+    carp_demote: false                       # bool
+    routerid:                                # IPv4 address
+    costreference:                           # int 1..4294967
+    logadjacencychanges: false               # bool
+    originate: false                         # bool
+    originatealways: false                   # bool
+    originatemetric:                         # int 0..16777214
+    areas:
+      - enabled: true                        # bool
+        id:                                  # IPv4 address; required
+        ranges:                              # list: IPv4 address or network
+        linked_prefixlist_in:                # name of a prefixlist
+        linked_prefixlist_out:               # name of a prefixlist
+        type:                                # stub | stub no-summary | nssa | nssa no-summary
+        uuid:                                # UUID
+    networks:
+      - enabled: true                        # bool
+        ipaddr:                              # IPv4 address; required
+        area:                                # name of an area; required
+        netmask: 24                          # int 0..32
+        uuid:                                # UUID
+    neighbors:
+      - enabled: true                        # bool
+        description:                         # text
+        address:                             # IPv4 address; required
+        pollinterval:                        # int 1..65535
+        priority:                            # int 0..255
+        uuid:                                # UUID
+    interfaces:
+      - enabled: true                        # bool
+        interfacename:                       # interface; required
+        passive: false                       # bool
+        authtype:                            # message-digest | plain
+        authkey:                             # text
+        authkey_id: 1                        # int 1..255
+        area:                                # name of an area
+        cost:                                # int 1..65535
+        cost_demoted:                        # int 1..65535
+        carp_depend_on:                      # address of a virtual IP
+        hellointerval:                       # int 0..4294967295
+        deadinterval:                        # int 0..4294967295
+        retransmitinterval:                  # int 0..4294967295
+        priority:                            # int 0..4294967295
+        bfd: false                           # bool
+        networktype:                         # broadcast | non-broadcast | point-to-multipoint | point-to-point
+        p2mpoptions:                         # delay-reflood | non-broadcast
+        uuid:                                # UUID
+    prefixlists:
+      - enabled: true                        # bool
+        name:                                # text; required
+        seqnumber:                           # int 10..99; required
+        action:                              # permit | deny; required
+        network:                             # text; required
+        uuid:                                # UUID
+    routemaps:
+      - enabled: true                        # bool
+        name:                                # text; required
+        action:                              # permit | deny; required
+        id:                                  # int 10..99; required
+        match2:                              # list: name of a prefixlist
+        set:                                 # text
+        uuid:                                # UUID
+    redistributions:
+      - enabled: true                        # bool
+        description:                         # text
+        redistribute: connected              # bgp | connected | kernel | rip | static
+        linked_routemap:                     # name of a routemap
+        uuid:                                # UUID
+  ospf6:
+    enabled: false                           # bool
+    carp_demote: false                       # bool
+    routerid:                                # IPv4 address
+    originate: false                         # bool
+    originatealways: false                   # bool
+    originatemetric:                         # int 0..16777214
+    areas:
+      - enabled: true                        # bool
+        id:                                  # IPv4 address; required
+        ranges:                              # list: IPv6 address or network
+        linked_prefixlist_in:                # name of a prefixlist
+        linked_prefixlist_out:               # name of a prefixlist
+        type:                                # nssa | nssa no-summary
+        uuid:                                # UUID
+    interfaces:
+      - enabled: true                        # bool
+        interfacename:                       # interface; required
+        area:                                # name of an area; required
+        passive: false                       # bool
+        cost:                                # int 0..4294967295
+        cost_demoted:                        # int 1..65535
+        carp_depend_on:                      # address of a virtual IP
+        hellointerval:                       # int 0..4294967295
+        deadinterval:                        # int 0..4294967295
+        retransmitinterval:                  # int 0..4294967295
+        priority:                            # int 0..4294967295
+        bfd: false                           # bool
+        networktype:                         # broadcast | point-to-point
+        uuid:                                # UUID
+    prefixlists:
+      - enabled: true                        # bool
+        name:                                # text; required
+        seqnumber:                           # int 10..99; required
+        action:                              # permit | deny; required
+        network:                             # text; required
+        uuid:                                # UUID
+    routemaps:
+      - enabled: true                        # bool
+        name:                                # text; required
+        action:                              # permit | deny; required
+        id:                                  # int 10..99; required
+        match2:                              # list: name of a prefixlist
+        set:                                 # text
+        uuid:                                # UUID
+    redistributions:
+      - enabled: true                        # bool
+        description:                         # text
+        redistribute: connected              # bgp | connected | kernel | rip | static
+        linked_routemap:                     # name of a routemap
+        uuid:                                # UUID
+  rip:
+    enabled: false                           # bool
+    version: 2                               # int 1..2
+    networks:                                # list: text
+    passiveinterfaces:                       # list: interface
+    redistribute:                            # list: bgp | connected | kernel | ospf | static
+    defaultmetric:                           # int 1..16
+  bfd:
+    enabled: false                           # bool
+    neighbors:
+      - enabled: true                        # bool
+        description:                         # text
+        address:                             # address; required
+        multihop: false                      # bool
+        localaddress:                        # address
+        interfacename:                       # interface
+        detect_multiplier: 3                 # int 1..255
+        receive_interval: 300                # int 10..4294967
+        transmit_interval: 300               # int 10..4294967
+        uuid:                                # UUID
+  static:
+    enabled: false                           # bool
+    routes:
+      - enabled: true                        # bool
+        network:                             # network; required
+        gateway:                             # address
+        interfacename:                       # interface
+        bfd: false                           # bool
+        uuid:                                # UUID
+```
+
+## upnp
+
+Plugin: os-upnp
+
+```yaml
+upnp:
+  enabled: false                             # bool
+  enable_upnp: false                         # bool
+  enable_natpmp: false                       # bool
+  ext_iface:                                 # interface; required
+  iface_array:                               # list: interface; required
+  stun_host:                                 # host name
+  stun_port:                                 # port
+  overridewanip:                             # IPv4 address
+  overridesubnet:                            # int 1..32
+  allow_third_party_mapping:                 # 0 | 1 | upnp-igd | pcp
+  sysuptime: false                           # bool
+  log_level:                                 # info | debug
+  logpackets: false                          # bool
+  upnp_igd_compat:                           # igdv1 | igdv2
+  download:                                  # int 1..
+  upload:                                    # int 1..
+  friendly_name:                             # text
+  permdefault: false                         # bool
+  default_min_port:                          # port
+  ipv6_disable: false                        # bool
+  acl:                                       # list: text
+```
+
+## mdns_repeater
+
+Plugin: os-mdns-repeater
+
+```yaml
+mdns_repeater:
+  enabled: false                             # bool
+  enablecarp: false                          # bool
+  interfaces: [lan]                          # list: interface
+  blocklist:                                 # list: IPv4 network
+```
+
+## igmp_proxy
+
+Plugin: os-igmp-proxy
+
+```yaml
+igmp_proxy:
+  - ifname:                                  # interface; required
+    type:                                    # upstream | downstream; required
+    threshold:                               # int 1..255
+    address:                                 # list: IPv4 network
+    description:                             # text
+```
+
+## tayga
+
+Plugin: os-tayga
+
+```yaml
+tayga:
+  enabled: false                             # bool
+  v4address: 192.168.255.1                   # IPv4 address
+  v4destination: 192.168.254.1               # IPv4 address
+  v6address:                                 # IPv6 address
+  v6destination: "2001:db8:1:ffff::1"        # IPv6 address
+  v6prefix: "64:ff9b::/96"                   # IPv6 address or network
+  v4pool: 192.168.255.0/24                   # IPv4 address or network
+  v6routedisabled: false                     # bool
+  static_mappings:
+    - enabled: true                          # bool
+      v4:                                    # IPv4 address or network; required
+      v6:                                    # IPv6 address or network; required
+      description:                           # text
+      uuid:                                  # UUID
+```
+
+## isc_dhcp
+
+Plugin: os-isc-dhcp
+
+```yaml
+isc_dhcp:
+  dhcp4:
+    wan:                                     # wan, lan, opt1, opt2, ...
+      enabled: false                         # bool
+      gateway:                               # address | none
+      domain:                                # host name
+      domainsearchlist:                      # list: host name
+      dnsserver:                             # list: IPv4 address
+      ntpserver:                             # list: IPv4 address
+      winsserver:                            # list: IPv4 address
+      defaultleasetime:                      # int 60..
+      maxleasetime:                          # int 60..
+      interface_mtu:                         # int 68..65535
+      denyunknown: false                     # bool
+      ignoreuids: false                      # bool
+      mac_allow:                             # list: text
+      mac_deny:                              # list: text
+      ddnsupdate: false                      # bool
+      ddnsdomain:                            # host name
+      ddnsdomainprimary:                     # IPv4 address
+      ddnsdomainkeyname:                     # text
+      ddnsdomainkey:                         # Base64
+      ddnsdomainalgorithm:                   # hmac-md5 | hmac-sha512
+      tftp:                                  # text
+      bootfilename:                          # text
+      ldap:                                  # text
+      netboot: false                         # bool
+      nextserver:                            # IPv4 address
+      filename:                              # text
+      rootpath:                              # text
+      staticarp: false                       # bool
+      failover_peerip:                       # IPv4 address
+      failover_split:                        # int 0..256
+      minsecs:                               # int 0..255
+      filename32:                            # text
+      filename64:                            # text
+      filename32arm:                         # text
+      filename64arm:                         # text
+      filenameipxe:                          # text
+      wpad: false                            # bool
+      omapi: false                           # bool
+      omapiport:                             # port
+      omapialgorithm:                        # hmac-md5 | hmac-sha1 | hmac-sha224 | hmac-sha256 | hmac-sha384 | hmac-sha512
+      omapikey:                              # Base64
+      range:
+        from:                                # IPv4 address; required
+        to:                                  # IPv4 address; required
+      numberoptions:
+        - number:                            # int 1..254; required
+          type:                              # text | string | boolean | unsigned integer 8 | unsigned integer 16 | unsigned integer 32 | signed integer 8 | signed integer 16 | signed integer 32 | ip-address
+          value:                             # text; required
+      pool:
+        - description:                       # text
+          gateway:                           # address | none
+          domain:                            # host name
+          domainsearchlist:                  # list: host name
+          dnsserver:                         # list: IPv4 address
+          ntpserver:                         # list: IPv4 address
+          winsserver:                        # list: IPv4 address
+          defaultleasetime:                  # int 60..
+          maxleasetime:                      # int 60..
+          interface_mtu:                     # int 68..65535
+          denyunknown: false                 # bool
+          ignoreuids: false                  # bool
+          mac_allow:                         # list: text
+          mac_deny:                          # list: text
+          ddnsupdate: false                  # bool
+          ddnsdomain:                        # host name
+          ddnsdomainprimary:                 # IPv4 address
+          ddnsdomainkeyname:                 # text
+          ddnsdomainkey:                     # Base64
+          ddnsdomainalgorithm:               # hmac-md5 | hmac-sha512
+          tftp:                              # text
+          bootfilename:                      # text
+          ldap:                              # text
+          netboot: false                     # bool
+          nextserver:                        # IPv4 address
+          filename:                          # text
+          rootpath:                          # text
+          range:
+            from:                            # IPv4 address; required
+            to:                              # IPv4 address; required
+      staticmap:
+        - mac:                               # MAC address
+          cid:                               # text
+          ipaddr:                            # IPv4 address
+          hostname:                          # text
+          description:                       # text
+          filename:                          # text
+          rootpath:                          # text
+          arp_table_static_entry: false      # bool
+          gateway:                           # address | none
+          domain:                            # host name
+          domainsearchlist:                  # list: host name
+          dnsserver:                         # list: IPv4 address
+          ntpserver:                         # list: IPv4 address
+          winsserver:                        # list: IPv4 address
+          defaultleasetime:                  # int 60..
+          maxleasetime:                      # int 60..
+          ddnsdomain:                        # host name
+          tftp:                              # text
+          bootfilename:                      # text
+  dhcp6:
+    wan:                                     # wan, lan, opt1, opt2, ...
+      enabled: false                         # bool
+      domainsearchlist:                      # list: host name
+      dnsserver:                             # list: IPv6 address
+      ntpserver:                             # list: IPv6 address
+      defaultleasetime:                      # int 60..
+      maxleasetime:                          # int 60..
+      minsecs:                               # int 0..255
+      ddnsupdate: false                      # bool
+      ddnsdomain:                            # host name
+      ddnsdomainprimary:                     # IPv6 address
+      ddnsdomainkeyname:                     # text
+      ddnsdomainkey:                         # Base64
+      ddnsdomainalgorithm:                   # hmac-md5 | hmac-sha512
+      netboot: false                         # bool
+      bootfile_url:                          # URL
+      range:
+        from:                                # IPv6 address
+        to:                                  # IPv6 address
+      prefixrange:
+        from:                                # IPv6 address
+        to:                                  # IPv6 address
+        prefixlength:                        # int 48..64
+      numberoptions:
+        - number:                            # int 1..65535; required
+          type:                              # text | string | boolean | unsigned integer 8 | unsigned integer 16 | unsigned integer 32 | signed integer 8 | signed integer 16 | signed integer 32 | ip-address
+          value:                             # text; required
+      staticmap:
+        - duid:                              # text; required
+          ipaddrv6:                          # IPv6 address
+          hostname:                          # text
+          description:                       # text
+          domainsearchlist:                  # list: host name
+          filename:                          # text
+          rootpath:                          # text
+```
+
+## tailscale
+
+Plugin: os-tailscale
+
+```yaml
+tailscale:
+  enabled: false                             # bool
+  login_timeout: 10                          # int
+  listen_port: 41641                         # port
+  accept_dns: true                           # bool
+  advertise_exit_node: false                 # bool
+  use_exit_node:                             # address of the exit node
+  accept_subnet_routes: false                # bool
+  enable_ssh: false                          # bool
+  disable_snat: false                        # bool
+  subnets:
+    - subnet:                                # network; required
+      description:                           # text
+      uuid:                                  # UUID
+  authentication:
+    login_server: "https://controlplane.tailscale.com" # URL
+    pre_auth_key:                            # text
+```
+
+## zerotier
+
+Plugin: os-zerotier
+
+```yaml
+zerotier:
+  enabled: false                             # bool
+  localconf:                                 # text
+  networks:
+    - enabled: false                         # bool
+      network_id:                            # text; required
+      description:                           # text
+      uuid:                                  # UUID
+```
+
+## netbird
+
+Plugin: os-netbird
+
+```yaml
+netbird:
+  enabled: false                             # bool
+  wireguard_port: 51820                      # int 1..65535
+  ipmapping:                                 # text
+  firewall:
+    allow_config: true                       # bool
+    block_inbound_connection: false          # bool
+  ssh:
+    enabled: false                           # bool
+    enable_root: false                       # bool
+    enable_sftp: false                       # bool
+    enable_local_port_forwarding: false      # bool
+    enable_remote_port_forwarding: false     # bool
+    enable_auth: true                        # bool
+  dns:
+    enabled: true                            # bool
+  routing:
+    access_lan: true                         # bool
+    accept_client_routes: true               # bool
+    accept_server_routes: true               # bool
+  postquantum:
+    enable_rosenpass: false                  # bool
+    rosenpass_permissive: false              # bool
+  syslog:
+    log_level: info                          # fatal | error | warn | info | debug | trace
+  authentication:
+    management_url: "https://api.netbird.io" # URL
+    setup_key:                               # text
+```
+
+## tinc
+
+Plugin: os-tinc
+
+```yaml
+tinc:
+  networks:
+    - id:                                    # int 1..; automatic
+      name:                                  # text; required
+      hostname:                              # text; required
+      extaddress:                            # list: host name
+      extport: 655                           # int 1..65535
+      intaddress:                            # address or network; required
+      subnet:                                # list: network
+      pingtimeout: 5                         # int 1..65535
+      strict_subnets: false                  # bool
+      disablesubnetroutes: false             # bool
+      privkey:                               # text; required
+      pubkey:                                # text; required
+      cipher: aes-256-cbc                    # text
+      mode: router                           # router | switch
+      pmtu_discovery: true                   # bool
+      enabled: true                          # bool
+      debuglevel: d0                         # d0 | d1 | d2 | d3 | d4 | d5
+      uuid:                                  # UUID
+  hosts:
+    - network:                               # name of a network; required
+      hostname:                              # text; required
+      extport: 655                           # int 1..65535
+      extaddress:                            # list: host name
+      subnet:                                # list: network
+      pubkey:                                # text; required
+      cipher: aes-256-cbc                    # text
+      connect_to: true                       # bool
+      enabled: true                          # bool
+      uuid:                                  # UUID
+```
+
+## openconnect
+
+Plugin: os-openconnect
+
+```yaml
+openconnect:
+  enabled: false                             # bool
+  server:                                    # text; required
+  user:                                      # text; required
+  password:                                  # text; required
+  servercert:                                # text
+  hash: sha256                               # sha256 | sha1 | pin-sha256
+  group:                                     # text
+  clientcertificate:                         # certificate
+  tokenmode:                                 # rsa | totp | hotp | oidc
+  tokensecret:                               # text
+  allowinsecure: false                       # bool
+  protocol: anyconnect                       # anyconnect | nc | pulse | gp | f5 | fortinet | array
+```
+
+## cloudflared
+
+Plugin: os-cloudflared
+
+```yaml
+cloudflared:
+  enabled: false                             # bool
+  token:                                     # text; required
+  protocol: auto                             # auto | quic | http2
+  post_quantum: false                        # bool
+  quic_disable_pmtu_discovery: false         # bool
+  edge_ip_version:                           # 4 | 6
+  log_level: info                            # info | debug | warn | error | fatal
+```
+
+## ddclient
+
+Plugin: os-ddclient
+
+```yaml
+ddclient:
+  enabled: true                              # bool
+  verbose: false                             # bool
+  allowipv6: false                           # bool
+  daemon_delay: 300                          # int 1..86400
+  backend: opnsense                          # ddclient | opnsense
+  accounts:
+    - enabled: true                          # bool
+      service:                               # allinkl | aws | azure | changeip | cloudflare | cloudns | custom | desec-v4 | desec-v6 | digitalocean | dinahosting | dns-o-matic | dnsexit2 | dnsmadeeasy | dnspark | dnspodcn | domeneshop | dondominio | dslreports1 | duckdns | dyndns2 | dynu | easydns | freedns | freemyip | gandi | godaddy | googledomains | he-net | he-net-tunnel | hetzner | hetzner-legacy | hosting1984 | hostinger | inwx | ionos-v4 | ionos-v6 | keysystems | loopia | mythicdyn | namecheap | netcup | nfsn | njalla | noip | nsupdatev4 | nsupdatev6 | ovh | porkbun | powerdns | regfishde | servercow | sitelutions | spdyn | strato | woima | yandex | zoneedit1; required
+      protocol:                              # dyndns1 | dyndns2 | get | post | put
+      server:                                # text
+      username:                              # text
+      password:                              # text
+      resource_id:                           # text
+      hostnames:                             # list: host name; required
+      wildcard: false                        # bool
+      zone:                                  # host name
+      checkip:                               # web_akamai | akamai-ipv4 | akamai-ipv6 | web_cloudflare | cloudflare-ipv4 | cloudflare-ipv6 | dns_cloudflare-dns | dynu-ipv4 | dynu-ipv6 | web_freedns | web_he | web_icanhazip | web_ipify-ipv4 | web_ipify-ipv6 | web_loopia | web_myonlineportal | web_noip-ipv4 | web_noip-ipv6 | web_nsupdate.info-ipv4 | web_nsupdate.info-ipv6 | web_zoneedit | if | if6; required
+      dynipv6host:                           # text
+      checkip_timeout: 10                    # int 10..60
+      force_ssl: true                        # bool
+      ttl: 300                               # int 1..604800
+      interface:                             # interface
+      description:                           # text
+      uuid:                                  # UUID
+```
+
+## rfc2136
+
+Plugin: os-rfc2136
+
+```yaml
+rfc2136:
+  - enabled: true                            # bool
+    interface:                               # interface; required
+    host:                                    # host name; required
+    recordtype:                              # A | AAAA
+    ttl: 60                                  # int 1..
+    keyname:                                 # text; required
+    keyalgo:                                 # hmac-md5 | hmac-sha1 | hmac-sha224 | hmac-sha256 | hmac-sha384 | hmac-sha512
+    keydata:                                 # Base64; required
+    server:                                  # host name
+    usetcp: false                            # bool
+    usepublicip: false                       # bool
+    description:                             # text
+```
+
+## freeradius
+
+Plugin: os-freeradius
+
+```yaml
+freeradius:
+  enabled: false                             # bool
+  vlanassign: false                          # bool
+  fallbackvlan_enabled: false                # bool
+  fallbackvlan_any_service: false            # bool
+  fallbackvlan_id:                           # int 1..4096
+  fallback_tunnel_password:                  # text
+  ldap_enabled: false                        # bool
+  exos: false                                # bool
+  wispr: false                               # bool
+  chillispot: false                          # bool
+  mikrotik: false                            # bool
+  sqlite: false                              # bool
+  sessionlimit: false                        # bool
+  log_destination: files                     # files | syslog
+  log_authentication_request: false          # bool
+  log_authbadpass: false                     # bool
+  log_authgoodpass: false                    # bool
+  dhcpenabled: false                         # bool
+  dhcplistenip:                              # address
+  mysql: false                               # bool
+  mysqlserver: 127.0.0.1                     # host name
+  mysqlport: 3306                            # port
+  mysqluser: radius                          # text
+  mysqlpassword: radpass                     # text
+  mysqldb: radius                            # text
+  fallbackproxy: false                       # bool
+  users:
+    - enabled: true                          # bool
+      username:                              # text; required
+      password:                              # text; required
+      passwordencryption: Cleartext-Password # Cleartext-Password | NT-Password
+      description:                           # text
+      ip:                                    # text
+      subnet:                                # text
+      route:                                 # list: text
+      ip6:                                   # address or network
+      vlan:                                  # int 1..4096
+      logintime:                             # text
+      simuse:                                # int 0..1024
+      exos_vlan_untagged:                    # int ..4096
+      exos_vlan_tagged:                      # list: text
+      exos_policy:                           # text
+      wispr_bw_min_up:                       # int
+      wispr_bw_max_up:                       # int
+      wispr_bw_min_down:                     # int
+      wispr_bw_max_down:                     # int
+      chillispot_bw_max_up:                  # int
+      chillispot_bw_max_down:                # int
+      mikrotik_vlan_id_number:               # int
+      mikrotik_vlan_id_type:                 # int
+      sessionlimit_max_session_limit:        # int
+      servicetype:                           # list: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19
+      linked_av_pair:                        # list: name of an avpair
+      tunnel_password:                       # text
+      uuid:                                  # UUID
+  clients:
+    - enabled: true                          # bool
+      name:                                  # text; required
+      secret:                                # text; required
+      ip:                                    # address or network; required
+      require_ma: false                      # bool
+      uuid:                                  # UUID
+  eap:
+    default_eap_type: md5                    # md5 | pwd | mschapv2 | peap | tls | ttls
+    default_eap_ttls_type: md5               # md5 | gtc | mschapv2 | tls
+    elliptic_curve: prime256v1               # prime256v1 | secp384r1
+    enable_client_cert: false                # bool
+    ca:                                      # list: certificate
+    certificate:                             # certificate
+    enable_pwd: false                        # bool
+    pwd_serverid: "theserver@example.com"    # text
+    crl:                                     # certificate
+    check_tls_names: false                   # bool
+    tls_min_version: 1.0                     # 1.0 | 1.1 | 1.2 | 1.3
+    tls_max_version: 1.3                     # 1.0 | 1.1 | 1.2 | 1.3
+  ldap:
+    innertunnel: false                       # bool
+    protocol: LDAPS                          # LDAP | LDAPS
+    server:                                  # text
+    serverport:                              # text
+    ldapcert:                                # certificate
+    ldapstarttls: false                      # bool
+    identity:                                # text
+    password:                                # text
+    base_dn: "dc=example,dc=domain,dc=com"   # text
+    user_filter: "(uid=%{%{Stripped-User-Name}:-%{User-Name}})" # text
+    group_filter: (objectClass=posixGroup)   # text
+    group_membership_mode: attribute         # attribute | filter
+  ldap_groups:
+    - enabled: true                          # bool
+      ldapgroupname:                         # text; required
+      vlan:                                  # int 1..4096
+      uuid:                                  # UUID
+  avpairs:
+    - enabled: true                          # bool
+      name:                                  # text; required
+      operator:                              # text; required
+      value:                                 # text; required
+      uuid:                                  # UUID
+  proxy:
+    homeservers:
+      - enabled: true                        # bool
+        name:                                # text; required
+        type: auth                           # auth | acct | authacct | coa
+        addresstype: ipv4                    # ipv4 | ipv6 | virtual_server
+        ipaddr:                              # text
+        ipaddr6:                             # text
+        virtualserver:                       # text
+        port: 1812                           # int 1..65535
+        proto: udp                           # udp | tcp
+        secret: testing123                   # text
+        sourceip:                            # text
+        response_window: 20                  # int 5..60
+        no_response_fail: false              # bool
+        zombieperiod: 40                     # int 20..120
+        reviveinterval: 120                  # int 60..3600
+        statuscheck: status-server           # none | status-server | request
+        checkinterval: 30                    # int 6..120
+        numanswersalive: 3                   # int 3..10
+        max_outstanding: 65536               # int
+        limit_maxconnections: 16             # int
+        limit_maxrequests: 0                 # int
+        limit_lifetime: 0                    # int
+        limit_idletimeout: 0                 # int
+        uuid:                                # UUID
+    homeserverpools:
+      - enabled: true                        # bool
+        name:                                # text; required
+        type: fail-over                      # fail-over | load-balance | client-balance | client-port-balance | keyed-balance
+        virtualserver:                       # text
+        homeservers: [localhost]             # list: text
+        fallback:                            # text
+        uuid:                                # UUID
+    realms:
+      - enabled: true                        # bool
+        name:                                # text; required
+        auth_pool:                           # text
+        acct_pool:                           # text
+        nostrip: false                       # bool
+        uuid:                                # UUID
+  dhcp:
+    - enabled: true                          # bool
+      dns:                                   # list: text; required
+      netmask:                               # address; required
+      gatewayip:                             # address; required
+      uuid:                                  # UUID
+  leases:
+    - enabled: true                          # bool
+      mac:                                   # text; required
+      ip:                                    # address; required
+      uuid:                                  # UUID
+```
+
+## crowdsec
+
+Plugin: os-crowdsec
+
+```yaml
+crowdsec:
+  agent_enabled: true                        # bool
+  lapi_enabled: true                         # bool
+  firewall_bouncer_enabled: true             # bool
+  lapi_manual_configuration: false           # bool
+  lapi_listen_address: 127.0.0.1             # address
+  lapi_listen_port: 8080                     # port
+  rules_enabled: true                        # bool
+  rules_log: false                           # bool
+  rules_tag:                                 # text
+  enroll_key:                                # text
+  crowdsec_firewall_verbose: false           # bool
+```
+
+## clamav
+
+Plugin: os-clamav
+
+```yaml
+clamav:
+  enabled: false                             # bool
+  fc_enabled: false                          # bool
+  enabletcp: true                            # bool
+  maxthreads: 10                             # int
+  maxqueue: 100                              # int
+  idletimeout: 30                            # int
+  maxdirrecursion: 20                        # int
+  followdirsym: false                        # bool
+  followfilesym: false                       # bool
+  scanpe: true                               # bool
+  scanelf: true                              # bool
+  detectbroken: false                        # bool
+  scanole2: true                             # bool
+  ole2blockmarcros: false                    # bool
+  scanpdf: true                              # bool
+  scanswf: true                              # bool
+  scanxmldocs: true                          # bool
+  scanhwp3: true                             # bool
+  scanmailfiles: true                        # bool
+  scanhtml: true                             # bool
+  scanarchive: true                          # bool
+  arcblockenc: false                         # bool
+  maxscansize: 100M                          # text
+  maxfilesize: 25M                           # text
+  maxrecursion: 16                           # int
+  maxfiles: 10000                            # int
+  logverbose: false                          # bool
+  fc_logverbose: false                       # bool
+  fc_databasemirror: database.clamav.net     # text
+  fc_timeout: 60                             # text
+  fc_malwareexpert: false                    # bool
+  fc_blurl: false                            # bool
+  fc_jurlbla: false                          # bool
+  fc_bofhland: false                         # bool
+  urls:
+    - enabled: true                          # bool
+      name:                                  # text; required
+      link:                                  # text; required
+      uuid:                                  # UUID
+```
+
+## maltrail
+
+Plugin: os-maltrail
+
+```yaml
+maltrail:
+  heuristics: true                           # bool
+  checkhostheader: false                     # bool
+  updateperiod: 86400                        # int
+  adminpassword: 9ab3cd9d67bf49d01f6a2e33d0bd9bc804ddbe6ce1ff5d219c42624851db5dbc # password or its SHA-256 hash
+  monitorinterface:                          # list: interface
+  whitelist:                                 # list: text
+  server:
+    enabled: false                           # bool
+    addblocklistalias: false                 # bool
+    listenaddress: 0.0.0.0                   # host name
+    listenport: 8338                         # port
+    loglistenaddress:                        # host name
+    loglistenport:                           # port
+  sensor:
+    enabled: false                           # bool
+    captureall: false                        # bool
+    capturebuffer:                           # int 10..1000
+    remoteserver:                            # host name
+    remoteport: 8337                         # port
+    syslogserver:                            # host name
+    syslogport: 514                          # port
+```
+
+## wazuh_agent
+
+Plugin: os-wazuh-agent
+
+```yaml
+wazuh_agent:
+  enabled: true                              # bool
+  server_address:                            # host name; required
+  agent_name:                                # host name
+  protocol: tcp                              # tcp | udp
+  port: 1514                                 # int 1..65536
+  debug_level: 0                             # 0 | 1 | 2
+  auth:
+    password:                                # text
+    port: 1515                               # int 1..65536
+  logcollector:
+    remote_commands: true                    # bool
+    syslog_programs:                         # list: text
+    suricata_eve_log: true                   # bool
+  rootcheck:
+    enabled: true                            # bool
+  syscollector:
+    enabled: true                            # bool
+  syscheck:
+    enabled: true                            # bool
+  active_response:
+    enabled: true                            # bool
+    remote_commands: true                    # bool
+    fw_alias_ignore:                         # name of an alias
+    repeated_offenders:                      # text
+```
+
+## tor
+
+Plugin: os-tor
+
+```yaml
+tor:
+  enabled: false                             # bool
+  socks_listen_ip:                           # list: interface
+  socks_listen_port: 9050                    # int 0..65535
+  control_port: 9051                         # int 1..65535
+  control_port_password:                     # text
+  enablelogfile: false                       # bool
+  dormant_canceled_by_startup: false         # bool
+  logfilelevel: notice                       # err | warn | notice | info | debug
+  enablesyslog: false                        # bool
+  sysloglevel: notice                        # err | warn | notice | info | debug
+  scheduler: KISTLiteVanilla                 # KISTLiteVanilla | VanillaKISTLite | KISTLite | Vanilla
+  fascist_firewall: false                    # bool
+  fascist_firewall_ports: [80, 443]          # list: text
+  enable_transparent: false                  # bool
+  transparent_port: 9040                     # int 0..65535
+  transparent_dns: 9053                      # int 0..65535
+  transparent_ip_pool: 172.29.0.0/16         # address or network
+  dns_map_hosts: false                       # bool
+  max_memory_in_queues:                      # int 0..
+  client_authentications:
+    - enabled: true                          # bool
+      onion_service:                         # text; required
+      auth_cookie:                           # text; required
+      uuid:                                  # UUID
+  relay:
+    enabled: false                           # bool
+    dir_frontpage: false                     # bool
+    host:                                    # text
+    hostv6:                                  # text
+    outboundbind:                            # text
+    outboundbindv6:                          # text
+    port: 9001                               # int 0..65535
+    directory_port:                          # int 1..65535
+    address:                                 # text
+    nick:                                    # text
+    contact_info:                            # text
+    family:                                  # text
+    bandwithrate:                            # int
+    bandwithburst:                           # int
+    relay: false                             # bool
+    exitrejectprivateip: true                # bool
+    publish: false                           # bool
+    exitenabled: false                       # bool
+    exitipv6: false                          # bool
+    exitrejectlocalif: true                  # bool
+  exit_policies:
+    - enabled: true                          # bool
+      type: both                             # both | v4 | v6
+      network:                               # address or network; required
+      startport:                             # int 1..65535
+      endport:                               # int 1..65535
+      action: accept                         # accept | reject
+      uuid:                                  # UUID
+  socks_policies:
+    - enabled: true                          # bool
+      type: v6                               # v4 | v6
+      network:                               # address or network; required
+      action: accept                         # accept | reject
+      uuid:                                  # UUID
+  hidden_services:
+    - enabled: true                          # bool
+      name:                                  # text; required
+      type: basic                            # basic | stealth
+      clients:                               # list: text
+      uuid:                                  # UUID
+  hidden_service_acls:
+    - enabled: true                          # bool
+      hiddenservice:                         # name of a service; required
+      port: 80                               # int 1..65535
+      target_host: 127.0.0.1                 # address or network
+      target_port: 80                        # int 1..65535
+      uuid:                                  # UUID
+```
+
+## telegraf
+
+Plugin: os-telegraf
+
+```yaml
+telegraf:
+  enabled: false                             # bool
+  wheelgroup: false                          # bool
+  interval: 10                               # int
+  roundinterval: true                        # bool
+  metric_batch_size: 1000                    # int
+  metric_buffer_limit: 10000                 # int
+  collection_jitter: 0                       # int
+  flush_interval: 10                         # int
+  flush_jitter: 0                            # int
+  hostname:                                  # text
+  omit_hostname: false                       # bool
+  quiet: true                                # bool
+  debug: false                               # bool
+  input:
+    cpu: true                                # bool
+    cpu_percpu: true                         # bool
+    cpu_totalcpu: true                       # bool
+    collect_cpu_time: false                  # bool
+    disk: true                               # bool
+    disk_mount_points:                       # text
+    disk_ignore_fs:                          # list: text
+    diskio: true                             # bool
+    internet_speed: false                    # bool
+    internet_speed_saving: false             # bool
+    internet_speed_interval: 360             # int
+    mem: true                                # bool
+    processes: true                          # bool
+    swap: false                              # bool
+    system: true                             # bool
+    network: false                           # bool
+    pf: false                                # bool
+    ping: false                              # bool
+    ping_count:                              # int
+    ping_hosts:                              # list: text
+    ping6: false                             # bool
+    ping6_count:                             # int
+    ping6_hosts:                             # list: text
+    haproxy: false                           # bool
+    zfs: false                               # bool
+    ntpq: false                              # bool
+    ntpq_dns_lookup: false                   # bool
+    intrusion_detection_alerts: false        # bool
+    unbound: false                           # bool
+    apcupsd: false                           # bool
+    apcupsd_server:                          # text
+  output:
+    influx_enable: false                     # bool
+    influx_url:                              # text
+    influx_database:                         # text
+    influx_timeout: 5                        # int
+    influx_name_prefix:                      # text
+    influx_username:                         # text
+    influx_password:                         # text
+    influx_insecure_skip_verify: false       # bool
+    graphite_enable: false                   # bool
+    graphite_server:                         # text
+    graphite_prefix:                         # text
+    graphite_template:                       # text
+    graphite_ssl_disable: false              # bool
+    graphite_verify: false                   # bool
+    graphite_tagsupport: false               # bool
+    graylog_enable: false                    # bool
+    graylog_server:                          # text
+    elastic_enable: false                    # bool
+    elastic_url:                             # text
+    elastic_username:                        # text
+    elastic_password:                        # text
+    elastic_timeout: 5                       # int
+    elastic_indexname: "telegraf-%Y.%m.%d"   # text
+    prometheus_enable: false                 # bool
+    prometheus_listen: 9273                  # port
+    prometheus_exclude:                      # list: text
+    prometheus_stringaslabel: true           # bool
+    influx_v2_enable: false                  # bool
+    influx_v2_url:                           # text
+    influx_v2_token:                         # text
+    influx_v2_organization:                  # text
+    influx_v2_bucket:                        # text
+    influx_v2_insecure_skip_verify: false    # bool
+    influx_v2_timeout: 5                     # int
+    datadog_enable: false                    # bool
+    datadog_url:                             # text
+    datadog_apikey:                          # text
+    mqtt_enable: false                       # bool
+    mqtt_topic_prefix:                       # text
+    mqtt_topic:                              # text
+    mqtt_servers:                            # list: text
+    mqtt_insecure_skip_verify: false         # bool
+    mqtt_client_id:                          # text
+    mqtt_qos: 2                              # 0 | 1 | 2
+    mqtt_retain: false                       # bool
+    mqtt_timeout: 5                          # int
+    mqtt_username:                           # text
+    mqtt_password:                           # text
+    mqtt_layout: non-batch                   # non-batch | batch | field
+    mqtt_data_format: influx                 # carbon2 | cloudevents | csv | graphite | influx | json | msgpack | nowmetric | prometheus | prometheusremotewrite | splunkmetric | wavefront
+    opentelemetry_enable: false              # bool
+    opentelemetry_server:                    # text
+    opentelemetry_insecure_skip_verify: false # bool
+    opentelemetry_timeout: 5                 # int
+    opentelemetry_compression: gzip          # gzip | none
+    opentelemetry_header_name:               # text
+    opentelemetry_header_value:              # text
+  keys:
+    - enabled: true                          # bool
+      name:                                  # text
+      value:                                 # text
+      uuid:                                  # UUID
+```
+
+## node_exporter
+
+Plugin: os-node_exporter
+
+```yaml
+node_exporter:
+  enabled: false                             # bool
+  listenaddress: 0.0.0.0                     # address
+  listenport: 9100                           # port
+  cpu: false                                 # bool
+  exec: false                                # bool
+  filesystem: false                          # bool
+  loadavg: false                             # bool
+  meminfo: false                             # bool
+  netdev: false                              # bool
+  time: false                                # bool
+  devstat: false                             # bool
+  ntp: false                                 # bool
+  zfs: false                                 # bool
+```
+
+## net_snmp
+
+Plugin: os-net-snmp
+
+```yaml
+net_snmp:
+  enabled: false                             # bool
+  community:                                 # text
+  syslocation:                               # text
+  syscontact:                                # text
+  l3visibility: false                        # bool
+  versionoid: false                          # bool
+  enableagentx: false                        # bool
+  enableobservium: false                     # bool
+  listen:                                    # list: address
+  users:
+    - enabled: true                          # bool
+      username:                              # text; required
+      password:                              # text; required
+      enckey:                                # text; required
+      readwrite: false                       # bool
+      uuid:                                  # UUID
+```
+
+## netdata
+
+Plugin: os-netdata
+
+```yaml
+netdata:
+  enabled: false                             # bool
+  listen: 127.0.0.1                          # host name
+  port: 19999                                # port
+```
+
+## ntopng
+
+Plugin: os-ntopng
+
+```yaml
+ntopng:
+  enabled: false                             # bool
+  interface:                                 # list: interface
+  httpport: 3000                             # port
+  httpsport:                                 # port
+  cert:                                      # certificate
+  dnsmode:                                   # 0 | 1 | 2 | 3
+```
+
+## lldpd
+
+Plugin: os-lldpd
+
+```yaml
+lldpd:
+  enabled: false                             # bool
+  cdp: false                                 # bool
+  fdp: false                                 # bool
+  edp: false                                 # bool
+  sonmp: false                               # bool
+  agentx: false                              # bool
+  interface:                                 # text
+```
+
+## zabbix_proxy
+
+Plugin: os-zabbix8-proxy, os-zabbix74-proxy, os-zabbix7-proxy, os-zabbix6-proxy
+
+```yaml
+zabbix_proxy:
+  enabled: false                             # bool
+  proxymode: false                           # bool
+  remotecommands: false                      # bool
+  server:                                    # text
+  serverport:                                # text
+  hostname: Zabbix proxy                     # text
+  listenport:                                # text
+  listenip:                                  # list: address
+  sourceip:                                  # address
+  listenbacklog:                             # int 0..2147483647
+  startpollers:                              # text
+  startipmipollers:                          # int
+  startpollersunreachable:                   # int
+  startagentpollers:                         # int 0..1000
+  maxconcurrentchecksperpoller:              # int 1..1000
+  starttrappers:                             # int
+  startpingers:                              # int
+  startdiscoverers:                          # int
+  startvmwarecollectors:                     # int
+  starthttppollers:                          # int
+  cachesize:                                 # text
+  historycachesize:                          # text
+  historyindexcachesize:                     # text
+  proxyofflinebuffer:                        # int 1..720
+  timeout:                                   # int
+  configfrequency:                           # int
+  datasenderfrequency:                       # int
+  statsip:                                   # list: address or network
+  vmwarecachesize:                           # text
+  vmwarefrequency:                           # int 10..86400
+  vmwareperffrequency:                       # int 10..86400
+  vmwaretimeout:                             # int 1..300
+  syslog_enable: false                       # bool
+  log_file_size: 100                         # int 1..1024
+  debug_level: val_3                         # val_0 | val_1 | val_2 | val_3 | val_4 | val_5
+  encryption: false                          # bool
+  encryptionidentity:                        # text
+  encryptionpsk:                             # text
+```
+
+## postfix
+
+Plugin: os-postfix
+
+```yaml
+postfix:
+  enabled: false                             # bool
+  myhostname:                                # text
+  mydomain:                                  # text
+  myorigin:                                  # text
+  inet_interfaces: all                       # text
+  inet_port: 25                              # port
+  ip_version: all                            # all | ipv4 | ipv6
+  bind_address:                              # IPv4 address
+  bind_address6:                             # IPv6 address
+  mynetworks: [127.0.0.0/8, "[::ffff:127.0.0.0]/104", "[::1]/128"] # list: text
+  banner:                                    # text
+  message_size_limit: 51200000               # int
+  masquerade_domains:                        # list: text
+  tls_server_compatibility: intermediate     # modern | intermediate | old
+  tls_client_compatibility: intermediate     # modern | intermediate | old
+  tlswrappermode: false                      # bool
+  certificate:                               # certificate
+  ca:                                        # certificate
+  smtpclient_security: may                   # none | may | encrypt | dane
+  relayhost:                                 # text
+  smtpauth_enabled: false                    # bool
+  smtpauth_user:                             # text
+  smtpauth_password:                         # text
+  enforce_recipient_check: false             # bool
+  extensive_helo_restrictions: false         # bool
+  extensive_sender_restrictions: false       # bool
+  reject_unknown_client_hostname: false      # bool
+  reject_non_fqdn_helo_hostname: false       # bool
+  reject_invalid_helo_hostname: false        # bool
+  reject_unknown_helo_hostname: false        # bool
+  reject_unauth_pipelining: true             # bool
+  reject_unknown_sender_domain: true         # bool
+  reject_unknown_recipient_domain: true      # bool
+  reject_non_fqdn_sender: true               # bool
+  reject_non_fqdn_recipient: true            # bool
+  permit_sasl_authenticated: true            # bool
+  permit_tls_clientcerts: true               # bool
+  permit_mynetworks: true                    # bool
+  reject_unauth_destination: true            # bool
+  reject_unverified_recipient: false         # bool
+  delay_warning_time:                        # int 0..24
+  antispam:
+    enable_rspamd: false                     # bool
+    default_action: accept                   # accept | tempfail
+  domains:
+    - enabled: true                          # bool
+      domainname:                            # text; required
+      destination:                           # text
+      uuid:                                  # UUID
+  recipients:
+    - enabled: true                          # bool
+      address:                               # text; required
+      action:                                # OK | REJECT; required
+      uuid:                                  # UUID
+  recipient_bccs:
+    - enabled: true                          # bool
+      from:                                  # text; required
+      to:                                    # list: text; required
+      uuid:                                  # UUID
+  senders:
+    - enabled: true                          # bool
+      address:                               # text; required
+      action:                                # OK | REJECT; required
+      uuid:                                  # UUID
+  sender_bccs:
+    - enabled: true                          # bool
+      from:                                  # text; required
+      to:                                    # list: text; required
+      uuid:                                  # UUID
+  sender_canonicals:
+    - enabled: true                          # bool
+      from:                                  # text; required
+      to:                                    # list: text; required
+      uuid:                                  # UUID
+  header_checks:
+    - enabled: true                          # bool
+      expression:                            # text; required
+      filter:                                # WHILE_DELIVERING | WHILE_RECEIVING; required
+      uuid:                                  # UUID
+  addresses:
+    - enabled: true                          # bool
+      from:                                  # text; required
+      to:                                    # list: text; required
+      uuid:                                  # UUID
+```
+
+## rspamd
+
+Plugin: os-rspamd
+
+```yaml
+rspamd:
+  enabled: false                             # bool
+  enable_redis_plugin: false                 # bool
+  enable_bayes_autolearn: false              # bool
+  rejectscore:                               # int 1..999
+  headerscore:                               # int 1..999
+  greylistscore:                             # int 1..999
+  subjectscore:                              # int 1..999
+  rewritesubject:                            # text
+  historyrows: 200                           # int 1..100000
+  nameserver: [127.0.0.1]                    # list: host name
+  milter_headers:
+    enabled: false                           # bool
+    enable_extended_spam_headers: false      # bool
+    enable_authentication_results: false     # bool
+    enable_spamd_bar: false                  # bool
+    skip_local: false                        # bool
+    skip_authenticated: false                # bool
+    extended_headers_rcpt:                   # list: text
+  graylist:
+    expire:                                  # int 1..
+    timeout:                                 # int 1..
+    max_data_len:                            # int
+    ipv4mask: 19                             # int 1..32
+    ipv6mask: 64                             # int 1..128
+    whitelist_ip:                            # list: text
+  dkim:
+    cache_size:                              # int 1..
+    cache_expire:                            # int 1..
+    time_jitter:                             # int 1..
+    trusted_only: false                      # bool
+    skip_multi: false                        # bool
+    allow_envfrom_empty: true                # bool
+    allow_hdrfrom_mismatch: false            # bool
+    allow_hdrfrom_multiple: false            # bool
+    allow_username_mismatch: false           # bool
+    auth_only: true                          # bool
+    sign_local: true                         # bool
+    try_fallback: false                      # bool
+    use_domain: header                       # header | envelope
+    use_esld: true                           # bool
+  mx_check:
+    enabled: false                           # bool
+    expire: 86400                            # int 1..
+  phishing:
+    openphish_enabled: false                 # bool
+    openphish_map:                           # text
+    openphish_premium_enabled: false         # bool
+    phishtank_enabled: false                 # bool
+    phishtank_map:                           # text
+    exclusion:                               # list: text
+  rate_limit:
+    whitelisted_rcpts: [postmaster, mailer-daemon] # list: text
+    max_rcpt: 20                             # int 1..
+    per_recipient:
+      count:                                 # int 1..
+      time:                                  # int 1..
+      time_unit: m                           # s | m | h
+    per_ip:
+      count:                                 # int 1..
+      time:                                  # int 1..
+      time_unit: m                           # s | m | h
+    per_ip_from:
+      count:                                 # int 1..
+      time:                                  # int 1..
+      time_unit: m                           # s | m | h
+    bounce:
+      count:                                 # int 1..
+      time:                                  # int 1..
+      time_unit: m                           # s | m | h
+    bounce_ip:
+      count:                                 # int 1..
+      time:                                  # int 1..
+      time_unit: m                           # s | m | h
+    user:
+      count:                                 # int 1..
+      time:                                  # int 1..
+      time_unit: m                           # s | m | h
+  spamtrap:
+    enabled: false                           # bool
+    fuzzy_learning: false                    # bool
+    spam_learning: true                      # bool
+    spam_recipients:                         # list: text
+  spf:
+    spf_cache_size: 2                        # int 1..
+    spf_cache_expire:                        # int 1..
+  av:
+    force_reject: true                       # bool
+    attachments_only: true                   # bool
+    max_size: 20000000                       # int 1..
+    whitelist:                               # list: text
+  surbl:
+    whitelist:                               # list: text
+    exceptions:                              # list: text
+  multimap:
+    badfileextension: [exe, dll, scr, com, cmd, js, bat, vbs, ps1, bat, cpl, lnk, msi, msp, reg] # list: text
+    whitelistsender:                         # list: text
+```
+
+## nut
+
+Plugin: os-nut
+
+```yaml
+nut:
+  enabled: false                             # bool
+  mode: standalone                           # standalone | netclient
+  name: UPSName                              # text
+  listen: [127.0.0.1, "::1"]                 # list: text
+  account:
+    admin_password: Password                 # text
+    mon_password: Password                   # text
+  usbhid:
+    enabled: false                           # bool
+    args: [port=auto]                        # list: text
+  apcsmart:
+    enabled: false                           # bool
+    args: [port=auto]                        # list: text
+  apcupsd:
+    enabled: false                           # bool
+    hostname: localhost                      # host name
+    port:                                    # port
+  bcmxcpusb:
+    enabled: false                           # bool
+    args: [port=auto]                        # list: text
+  blazerusb:
+    enabled: false                           # bool
+    args: [port=auto]                        # list: text
+  blazerser:
+    enabled: false                           # bool
+    args: [port=auto]                        # list: text
+  netclient:
+    enabled: false                           # bool
+    address:                                 # host name
+    port: 3493                               # port
+    user:                                    # text
+    password:                                # text
+  qx:
+    enabled: false                           # bool
+    args: [port=auto]                        # list: text
+  riello:
+    enabled: false                           # bool
+    args: [port=auto]                        # list: text
+  snmp:
+    enabled: false                           # bool
+    args: [community=public]                 # list: text
+```
+
+## apcupsd
+
+Plugin: os-apcupsd
+
+```yaml
+apcupsd:
+  enabled: false                             # bool
+  ups_name:                                  # text
+  ups_cable: smart                           # simple | smart | ether | usb | 940-0020B | 940-0020C | 940-0023A | 940-0024B | 940-0024C | 940-0024G | 940-0095A | 940-0095B | 940-0095C | 940-0119A | 940-0127A | 940-0128A | 940-0625A | 940-1524C | MAM-04-02-2000
+  ups_type: apcsmart                         # apcsmart | usb | net | snmp | netsnmp | dumb | pcnet | modbus
+  device:                                    # text
+  polltime: 60                               # int 1..86400
+  netserver: true                            # bool
+  netserver_address: 127.0.0.1               # address or network
+  netserver_port: 3551                       # port
+  on_battery_delay: 6                        # int 0..60
+  battery_level: 5                           # int -1..99
+  minutes: 3                                 # int -1..60
+  timeout: 0                                 # int 0..360
+  annoy: 300                                 # int 10..360
+  annoy_delay: 60                            # int 10..360
+  kill_delay: 0                              # int 0..360
+  ups_class: standalone                      # standalone | shareslave | sharemaster
+  ups_mode: disable                          # disable | share
+  no_logon: disable                          # disable | timeout | percent | minutes | always
+```
+
+## redis
+
+Plugin: os-redis
+
+```yaml
+redis:
+  enabled: false                             # bool
+  listen:                                    # list: interface
+  protected_mode: true                       # bool
+  port: 6379                                 # int 1..65536
+  log_level: warning                         # debug | verbose | notice | warning
+  syslog_enabled: false                      # bool
+  syslog_facility: LOCAL0                    # USER | LOCAL0 | LOCAL1 | LOCAL2 | LOCAL3 | LOCAL4 | LOCAL5 | LOCAL6 | LOCAL7
+  databases: 16                              # int 0..
+  security:
+    password:                                # text
+    disable_commands:                        # list: text
+  limits:
+    maxclients: 10000                        # int 0..
+    maxmemory:                               # int 0..
+    maxmemory_policy: noeviction             # noeviction | volatile-ttl | allkeys-random | volatile-random | allkeys-lru | volatile-lru
+    maxmemory_samples: 5                     # int 0..
+  slowlog:
+    slower_than: 10000                       # int 0..
+    max_len: 128                             # int 0..
 ```

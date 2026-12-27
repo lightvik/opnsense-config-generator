@@ -68,7 +68,10 @@ def _write_field(parent: etree._Element, spec: FieldSpec, value: str, legacy: bo
         value = spec.text("Text") if value == "1" else ""
     elif spec.type == "BooleanField" and legacy and value == "0":
         value = ""
-    if value or not legacy:
+    if spec.flag("Numbered"):
+        for number, part in enumerate(filter(None, value.split("\n")), 1):
+            _text(parent, f"{spec.name}{number}", part)
+    elif value or not legacy:
         for part in value.split(separator(spec)) if spec.flag("Repeat") else [value]:
             _text(parent, spec.name, part)
 

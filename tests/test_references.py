@@ -1,6 +1,15 @@
 """Names in YAML become whatever the field stores: a UUID, a refid, a gid or the name."""
 
+from collections.abc import Iterator
+from typing import Any
+
 import pytest
+
+from opnsense_config_generator.document import Item
+from opnsense_config_generator.layout import SECTIONS
+from opnsense_config_generator.reference import FieldSpec, NodeSpec
+from opnsense_config_generator.references import _labels
+from opnsense_config_generator.schema import Leaf, Listing, Node, adjusted_model, yaml_tree
 
 from .support import errors, generate
 
@@ -125,3 +134,29 @@ def test_ambiguous_names_need_the_uuid() -> None:
     assert any("several entries are called 'Slow'" in error for error in errors(shaper % "Slow"))
     root = generate(shaper % first)
     assert root.findtext("OPNsense/TrafficShaper/rules/rule/target") == first
+
+
+def _relations(node: Node) -> Iterator[dict[str, Any]]:
+    if isinstance(node, Leaf):
+        models = node.spec.props.get("Model", {})
+        assert isinstance(models, dict)
+        yield from (relation for relation in models.values() if isinstance(relation, dict))
+    else:
+        branch = node.item if isinstance(node, Listing) else node
+        for child in branch.children.values():
+            yield from _relations(child)
+
+
+def test_every_relation_can_be_resolved() -> None:
+    """The model a relation points to exists, and its entries have a name to refer to."""
+    known = {section.model.lower(): section.model for section in SECTIONS}
+    for relation in _relations(yaml_tree()):
+        name = relation["source"].removeprefix("OPNsense.").replace(".", "/").lower()
+        node: NodeSpec | FieldSpec = adjusted_model(known[name])
+        for part in relation["items"].split("."):
+            assert isinstance(node, NodeSpec)
+            node = node.children[part]
+        assert isinstance(node, NodeSpec)
+        main = relation["display"].split(",")[0]
+        label, short = _labels(relation, Item(node, ("section",), values={main: "name"}))
+        assert "name" in label or short == "name", relation
