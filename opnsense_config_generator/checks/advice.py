@@ -29,6 +29,12 @@ def check(document: Document) -> Iterator[Issue]:
     yield from _dhcp_names(document)
     yield from _openvpn(document)
     yield from _wireless(document)
+    if document["Dnscryptproxy/General"].on("enabled"):
+        message = (
+            "the first start needs internet access; without it the service stops and has to be "
+            "started manually"
+        )
+        yield Issue(("dnscrypt_proxy",), message)
     for record in document.items("Bind/Record", "records.record"):
         if not record.on("enabled"):
             yield record.issue("enabled", "os-bind ignores this field and serves the record")

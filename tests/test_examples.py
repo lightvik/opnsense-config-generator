@@ -17,7 +17,9 @@ from .model_check import problems
 def test_example_matches_the_opnsense_models(name: str, render: Render) -> None:
     output, warnings = render(name)
     assert problems(output.read_bytes()) == []
-    assert warnings == []
+    first_start = [warning for warning in warnings if warning.startswith("dnscrypt_proxy: ")]
+    assert warnings == first_start
+    assert len(first_start) == (name != "minimal")
 
 
 @pytest.mark.parametrize("name", EXAMPLES)

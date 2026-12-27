@@ -463,6 +463,7 @@ hasync: {pfsyncinterface: opt1, synchronizetoip: 198.51.100.2, username: root, p
             "ntpd: {servers: [192.0.2.5]}\nchrony: {enabled: true}",
             "chrony.enabled: ntpd is enabled as well",
         ),
+        ("dnscrypt_proxy: {enabled: true}", "dnscrypt_proxy: the first start needs internet"),
         (WLAN % "mode: hostap", "wireless[0].cloneif: no enabled interface uses 'ath0_wlan1'"),
         (
             WLAN % "}, {if: ath0, cloneif: ath0_wlan2, channel: 6",
