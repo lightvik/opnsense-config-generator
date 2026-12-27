@@ -26,6 +26,7 @@ $ opnsense-config-generator render
 ```bash
 curl -O https://raw.githubusercontent.com/lightvik/opnsense-config-generator/master/docs/minimal_config.yaml.j2
 mv minimal_config.yaml.j2 config.yaml.j2         # поправьте под свою сеть
+export ROOT_PASSWORD='...'                       # пароль пользователя root
 
 docker run --rm --volume "$(pwd):/work" --env ROOT_PASSWORD \
   ghcr.io/lightvik/opnsense-config-generator:latest
