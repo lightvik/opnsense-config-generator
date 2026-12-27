@@ -1,75 +1,53 @@
 #!/usr/bin/env python3
-"""Check GitHub for new stable OPNsense CE releases (for CI cron-job)."""
+"""Compare the pinned OPNsense version with the newest stable tag of opnsense/core.
 
-import json
-import os
+Exit code 0: up to date, 1: the tags could not be read, 2: there is a newer release.
+"""
+
+import re
+import subprocess
 import sys
-import urllib.request
+from collections.abc import Iterable
 from pathlib import Path
 
-REFERENCE_DIR = Path(__file__).parent.parent / "opnsense_reference"
-API_URL = "https://api.github.com/repos/opnsense/core/tags?per_page=20"
+VERSION_FILE = Path(__file__).resolve().parent.parent / "opnsense_reference" / "VERSION"
+REPOSITORY = "https://github.com/opnsense/core"
+# 26.7 and 26.7.11, but not 26.7.a, 26.7.b, 26.7.r or 26.7.r1
+_STABLE = re.compile(r"[0-9]+\.[0-9]+(\.[0-9]+)?")
 
 
-def get_current_version() -> str:
-    version_file = REFERENCE_DIR / "VERSION"
-    if version_file.exists():
-        return version_file.read_text().strip()
-    return ""
+def version_key(version: str) -> tuple[int, ...]:
+    return tuple(int(part) for part in version.split("."))
 
 
-def get_latest_stable() -> str | None:
-    headers = {
-        "User-Agent": "opnsense-config-generator/check",
-        "Accept": "application/vnd.github+json",
-    }
-    token = os.environ.get("GITHUB_TOKEN")
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
-    req = urllib.request.Request(API_URL, headers=headers)
+def newest_stable(tags: Iterable[str]) -> str | None:
+    return max((tag for tag in tags if _STABLE.fullmatch(tag)), key=version_key, default=None)
+
+
+def remote_tags() -> list[str]:
+    """All tags at once; the GitHub API pages them in an order that is not the release order."""
+    command = ["git", "ls-remote", "--tags", "--refs", REPOSITORY]
+    output = subprocess.run(command, check=True, capture_output=True, text=True, timeout=60).stdout
+    return [line.rpartition("refs/tags/")[2] for line in output.splitlines()]
+
+
+def main() -> int:
+    pinned = VERSION_FILE.read_text().strip()
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            raw = resp.read()
-    except Exception as e:
-        print(f"API request failed: {e}", file=sys.stderr)
-        return None
+        newest = newest_stable(remote_tags())
+    except (OSError, subprocess.SubprocessError) as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    if newest is None:
+        print(f"error: no stable tag in {REPOSITORY}", file=sys.stderr)
+        return 1
 
-    releases = json.loads(raw)
-
-    if not isinstance(releases, list):
-        print(f"Unexpected API response: {raw[:500].decode(errors='replace')}", file=sys.stderr)
-        return None
-
-    print(f"Got {len(releases)} tags from API", file=sys.stderr)
-    for rel in releases:
-        tag = rel.get("name", "")
-        print(f"  tag={tag!r}", file=sys.stderr)
-        # OPNsense stable tags look like "26.1.6"; skip RC/beta (contain letters)
-        version = tag.lstrip("v")
-        parts = version.split(".")
-        if len(parts) >= 2 and version.replace(".", "").isdigit():
-            return version
-    return None
-
-
-def main() -> None:
-    current = get_current_version()
-    latest = get_latest_stable()
-    if latest is None:
-        print("Could not determine latest release", file=sys.stderr)
-        sys.exit(1)
-
-    print(f"Current pinned: {current or '(none)'}")
-    print(f"Latest stable:  {latest}")
-
-    if current and latest.startswith(current.rsplit(".", 1)[0]):
-        print("Up to date.")
-        sys.exit(0)
-
-    print(f"NEW RELEASE DETECTED: {latest} (pinned: {current})")
-    print("Run: python scripts/sync_opnsense_reference.py --tag stable/<major.minor>")
-    sys.exit(2)
+    print(f"Pinned: {pinned}, newest stable: {newest}")
+    if version_key(newest) <= version_key(pinned):
+        return 0
+    print(f"NEW RELEASE DETECTED: {newest}")
+    return 2
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

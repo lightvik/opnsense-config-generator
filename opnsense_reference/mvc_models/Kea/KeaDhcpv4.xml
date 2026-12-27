@@ -1,6 +1,6 @@
 <model>
     <mount>//OPNsense/Kea/dhcp4</mount>
-    <version>1.0.4</version>
+    <version>1.0.8</version>
     <description>Kea DHCPv4 configuration</description>
     <items>
         <general>
@@ -12,12 +12,20 @@
             <interfaces type="InterfaceField">
                 <Multiple>Y</Multiple>
             </interfaces>
-            <service_sockets_max_retries type="IntegerField"/>
-            <service_sockets_retry_wait_time type="IntegerField"/>
+            <service_sockets_max_retries type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+            </service_sockets_max_retries>
+            <service_sockets_retry_wait_time type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+            </service_sockets_retry_wait_time>
             <valid_lifetime type="IntegerField">
+                <MinimumValue>0</MinimumValue>
                 <Default>4000</Default>
                 <Required>Y</Required>
             </valid_lifetime>
+            <decline_probation_period type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+            </decline_probation_period>
             <fwrules type="BooleanField">
                 <Required>Y</Required>
                 <Default>1</Default>
@@ -26,10 +34,19 @@
                 <Default>raw</Default>
                 <Required>Y</Required>
                 <OptionValues>
-                    <udp>udp</udp>
-                    <raw>raw</raw>
+                    <udp/>
+                    <raw/>
                 </OptionValues>
             </dhcp_socket_type>
+            <compatibility type="OptionField">
+                <Multiple>Y</Multiple>
+                <OptionValues>
+                    <exclude-first-last-24/>
+                    <ignore-dhcp-server-identifier/>
+                    <ignore-rai-link-selection/>
+                    <lenient-option-parsing/>
+                </OptionValues>
+            </compatibility>
         </general>
         <lexpire>
             <hold_reclaimed_time type="IntegerField">
@@ -68,6 +85,73 @@
         </ha>
         <subnets>
             <subnet4 type="ArrayField">
+                <interface type="InterfaceField"/>
+                <match_code type="JsonKeyValueStoreField">
+                    <ConfigdPopulateAct>kea list dhcp_options</ConfigdPopulateAct>
+                    <OptionValues>
+                        <!-- mock option groups returned by JSON -->
+                        <optgroup1>Assigned</optgroup1>
+                        <optgroup2>Unassigned</optgroup2>
+                    </OptionValues>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>Match code is required when an interface or match data is set.</ValidationMessage>
+                            <type>DependConstraint</type>
+                            <addFields>
+                                <field1>match_data</field1>
+                                <field2>interface</field2>
+                            </addFields>
+                        </check001>
+                    </Constraints>
+                </match_code>
+                <match_encoding type="OptionField">
+                    <OptionValues>
+                        <hex>Hex</hex>
+                        <ipv4-address>IPv4 address</ipv4-address>
+                        <ipv6-address>IPv6 address</ipv6-address>
+                        <uint8>Uint8</uint8>
+                        <uint16>Uint16</uint16>
+                        <uint32>Uint32</uint32>
+                        <int32>Int32</int32>
+                        <boolean>Boolean</boolean>
+                        <string>String</string>
+                        <fqdn>FQDN</fqdn>
+                    </OptionValues>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>Field is required when match data is set.</ValidationMessage>
+                            <type>DependConstraint</type>
+                            <addFields>
+                                <field1>match_data</field1>
+                            </addFields>
+                        </check001>
+                    </Constraints>
+                </match_encoding>
+                <match_data type=".\KeaOptionDataField">
+                    <CodeSource>match_code</CodeSource>
+                    <EncodingSource>match_encoding</EncodingSource>
+                    <OptionSpace>dhcp4</OptionSpace>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>Match code and match data must either both be set or left empty.</ValidationMessage>
+                            <type>SetConstraint</type>
+                            <addFields>
+                                <field1>match_code</field1>
+                            </addFields>
+                        </check001>
+                    </Constraints>
+                </match_data>
+                <subnet_id type="AutoNumberField">
+                    <Required>Y</Required>
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>4294967294</MaximumValue>
+                    <Constraints>
+                        <check001>
+                            <type>UniqueConstraint</type>
+                            <ValidationMessage>Subnet ID must be unique.</ValidationMessage>
+                        </check001>
+                    </Constraints>
+                </subnet_id>
                 <subnet type="NetworkField">
                     <NetMaskRequired>Y</NetMaskRequired>
                     <AddressFamily>ipv4</AddressFamily>
@@ -79,12 +163,23 @@
                         </check001>
                     </Constraints>
                 </subnet>
+                <valid_lifetime type="IntegerField">
+                    <MinimumValue>0</MinimumValue>
+                </valid_lifetime>
                 <next_server type="NetworkField">
                     <NetMaskAllowed>N</NetMaskAllowed>
                     <AddressFamily>ipv4</AddressFamily>
                 </next_server>
+                <server_hostname type="StrictTextField">
+                    <Mask>/^[^"]{0,63}$/D</Mask>
+                    <ValidationMessage>Specify a server hostname of at most 63 bytes without quotes.</ValidationMessage>
+                </server_hostname>
+                <boot_file_name type="StrictTextField">
+                    <Mask>/^[^"]{0,127}$/D</Mask>
+                    <ValidationMessage>Specify a boot filename of at most 127 bytes without quotes.</ValidationMessage>
+                </boot_file_name>
                 <option_data_autocollect type="BooleanField">
-                    <Default>1</Default>
+                    <Default>0</Default>
                     <Required>Y</Required>
                 </option_data_autocollect>
                 <option_data>
@@ -145,7 +240,19 @@
                     <Default>1</Default>
                     <Required>Y</Required>
                 </match-client-id>
+                <allocator type="OptionField">
+                    <BlankDesc>Default</BlankDesc>
+                    <OptionValues>
+                        <iterative>Iterative</iterative>
+                        <random>Random</random>
+                        <flq>Free Lease Queue</flq>
+                    </OptionValues>
+                </allocator>
                 <pools type=".\KeaPoolsField"/>
+                <ping_check type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </ping_check>
                 <ddns_forward_zone type="HostnameField">
                     <IpAllowed>N</IpAllowed>
                     <Constraints>
@@ -158,6 +265,9 @@
                         </check001>
                     </Constraints>
                 </ddns_forward_zone>
+                <ddns_reverse_zone type="HostnameField">
+                    <IpAllowed>N</IpAllowed>
+                </ddns_reverse_zone>
                 <ddns_qualifying_suffix type="HostnameField"/>
                 <ddns_dns_server type="NetworkField">
                     <NetMaskAllowed>N</NetMaskAllowed>
@@ -171,6 +281,7 @@
                         </check001>
                     </Constraints>
                 </ddns_dns_server>
+                <ddns_dns_port type="PortField"/>
                 <ddns_domain_key_name type="TextField">
                     <Constraints>
                         <check001>
@@ -195,12 +306,12 @@
                 </ddns_domain_key_secret>
                 <ddns_domain_key_algorithm type="OptionField">
                     <OptionValues>
-                        <hmac-md5>hmac-md5</hmac-md5>
-                        <hmac-sha1>hmac-sha1</hmac-sha1>
-                        <hmac-sha224>hmac-sha224</hmac-sha224>
-                        <hmac-sha256>hmac-sha256</hmac-sha256>
-                        <hmac-sha384>hmac-sha384</hmac-sha384>
-                        <hmac-sha512>hmac-sha512</hmac-sha512>
+                        <hmac-md5/>
+                        <hmac-sha1/>
+                        <hmac-sha224/>
+                        <hmac-sha256/>
+                        <hmac-sha384/>
+                        <hmac-sha512/>
                     </OptionValues>
                     <Constraints>
                         <check001>
@@ -212,6 +323,17 @@
                         </check001>
                     </Constraints>
                 </ddns_domain_key_algorithm>
+                <ddns_override_no_update type="BooleanField"/>
+                <ddns_override_client_update type="BooleanField"/>
+                <ddns_update_on_renew type="BooleanField"/>
+                <ddns_conflict_resolution_mode type="OptionField">
+                    <BlankDesc>check-with-dhcid (default)</BlankDesc>
+                    <OptionValues>
+                        <no-check-with-dhcid/>
+                        <check-exists-with-dhcid/>
+                        <no-check-without-dhcid/>
+                    </OptionValues>
+                </ddns_conflict_resolution_mode>
                 <description type="DescriptionField"/>
             </subnet4>
         </subnets>
@@ -230,6 +352,9 @@
                         <check001>
                             <reference>hw_address.check001</reference>
                         </check001>
+                        <check002>
+                            <reference>client_id.check001</reference>
+                        </check002>
                     </Constraints>
                     <Required>Y</Required>
                 </subnet>
@@ -244,7 +369,6 @@
                     </Constraints>
                 </ip_address>
                 <hw_address type="MacAddressField">
-                    <Required>Y</Required>
                     <Constraints>
                         <check001>
                             <ValidationMessage>Duplicate entry exists.</ValidationMessage>
@@ -256,10 +380,35 @@
                         </check001>
                     </Constraints>
                 </hw_address>
+                <client_id type="TextField">
+                    <Mask>/^(?:[0-9A-Fa-f]{2}(?::[0-9A-Fa-f]{2})+)$/</Mask>
+                    <ValidationMessage>Value must be a colon-separated hexadecimal sequence (e.g., 01:02:f3).</ValidationMessage>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>Duplicate entry exists.</ValidationMessage>
+                            <type>UniqueConstraint</type>
+                            <addFields>
+                                <field1>subnet</field1>
+                            </addFields>
+                        </check001>
+                    </Constraints>
+                </client_id>
                 <hostname type="HostnameField">
                     <IsDNSName>Y</IsDNSName>
                 </hostname>
                 <description type="DescriptionField"/>
+                <next_server type="NetworkField">
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <AddressFamily>ipv4</AddressFamily>
+                </next_server>
+                <server_hostname type="StrictTextField">
+                    <Mask>/^[^"]{0,63}$/D</Mask>
+                    <ValidationMessage>Specify a server hostname of at most 63 bytes without quotes.</ValidationMessage>
+                </server_hostname>
+                <boot_file_name type="StrictTextField">
+                    <Mask>/^[^"]{0,127}$/D</Mask>
+                    <ValidationMessage>Specify a boot filename of at most 127 bytes without quotes.</ValidationMessage>
+                </boot_file_name>
                 <option_data>
                     <domain_name_servers type="NetworkField">
                         <NetMaskAllowed>N</NetMaskAllowed>
@@ -325,15 +474,15 @@
                     <Required>Y</Required>
                     <Default>hex</Default>
                     <OptionValues>
-                        <hex>hex</hex>
+                        <hex>Hex</hex>
                         <ipv4-address>IPv4 address</ipv4-address>
                         <ipv6-address>IPv6 address</ipv6-address>
-                        <uint8>uint8</uint8>
-                        <uint16>uint16</uint16>
-                        <uint32>uint32</uint32>
-                        <int32>int32</int32>
-                        <boolean>bool</boolean>
-                        <string>string</string>
+                        <uint8>Uint8</uint8>
+                        <uint16>Uint16</uint16>
+                        <uint32>Uint32</uint32>
+                        <int32>Int32</int32>
+                        <boolean>Boolean</boolean>
+                        <string>String</string>
                         <fqdn>FQDN</fqdn>
                     </OptionValues>
                 </encoding>
@@ -363,15 +512,15 @@
                 </match_code>
                 <match_encoding type="OptionField">
                     <OptionValues>
-                        <hex>hex</hex>
+                        <hex>Hex</hex>
                         <ipv4-address>IPv4 address</ipv4-address>
                         <ipv6-address>IPv6 address</ipv6-address>
-                        <uint8>uint8</uint8>
-                        <uint16>uint16</uint16>
-                        <uint32>uint32</uint32>
-                        <int32>int32</int32>
-                        <boolean>bool</boolean>
-                        <string>string</string>
+                        <uint8>Uint8</uint8>
+                        <uint16>Uint16</uint16>
+                        <uint32>Uint32</uint32>
+                        <int32>Int32</int32>
+                        <boolean>Boolean</boolean>
+                        <string>String</string>
                         <fqdn>FQDN</fqdn>
                     </OptionValues>
                     <Constraints>
@@ -424,8 +573,8 @@
                     <Default>primary</Default>
                     <Required>Y</Required>
                     <OptionValues>
-                        <primary>primary</primary>
-                        <standby>standby</standby>
+                        <primary>Primary</primary>
+                        <standby>Standby</standby>
                     </OptionValues>
                 </role>
                 <url type="UrlField">
