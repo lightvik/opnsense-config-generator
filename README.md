@@ -215,9 +215,36 @@ prv: {{ secrets.server_key | tojson }}
 | `git_backup`, `nextcloud_backup`, `sftp_backup` | копия настроек (`os-git-backup`, `os-nextcloud-backup`, `os-sftp-backup`) |
 | `qemu_guest_agent` | агент QEMU (`os-qemu-guest-agent`) |
 
-Другие плагины генератор пока не настраивает. Копии настроек по почте (`os-mail-backup`) не
-поддерживаются намеренно: пакета нет в репозитории OPNsense 26.7, а установленный вручную плагин
-останавливает на ней планировщик `cron`.
+### Что не проверено
+
+Примеры из `docs` загружались на OPNsense 26.7.11 в виртуальной машине: службы запускаются и принимают
+созданные настройки. С настоящими клиентами и внешними системами проверено не всё:
+
+| Раздел | Что не проверено |
+|--------|------------------|
+| `cloudflared`, `openconnect`, `nut` | запуск службы: нужны токен, сервер и источник бесперебойного питания |
+| `apcupsd` | связь с источником бесперебойного питания |
+| `tailscale`, `zerotier`, `netbird`, `tinc` | подключение к настоящей сети |
+| `frr` | обмен маршрутами с соседями |
+| `isc_dhcp`, `upnp`, `mdns_repeater`, `igmp_proxy`, `tayga`, `freeradius` | работа с клиентами |
+| `ddclient`, `rfc2136` | обновление адреса в DNS |
+| `git_backup`, `nextcloud_backup`, `sftp_backup` | отправка копии |
+| `postfix`, `rspamd` | доставка и проверка писем |
+| `telegraf`, `wazuh_agent`, `zabbix_agent`, `zabbix_proxy` | обмен с сервером |
+| `acme_client` | настоящий Let's Encrypt, проверен только тестовый центр сертификации |
+| `chrony` | синхронизация с серверами времени |
+| `wireless` | настоящая карта Wi-Fi, проверены только созданные файлы настроек |
+
+### Что не поддерживается
+
+- **Копии настроек по почте** (`os-mail-backup`): пакета нет в репозитории OPNsense 26.7, а
+  установленный вручную плагин останавливает на ней планировщик `cron`.
+- **Плагины, которых нет в таблице разделов**, среди них `os-OPNProxy`, `os-web-proxy-sso`,
+  `os-ndp-proxy-go`, `os-udpbroadcastrelay`, `os-siproxd`, `os-turnserver`, `os-radsecproxy`,
+  `os-collectd`, `os-beats`, `os-smart` и `os-gdrive-backup`.
+
+Импорт `config.xml` заменяет всю конфигурацию. Настройки неподдерживаемых плагинов сохраните заранее и
+верните вручную.
 
 ## Версии
 
