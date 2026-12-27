@@ -1,0 +1,35 @@
+<model>
+    <mount>/schedules</mount>
+    <description>Firewall: Settings: Schedules (src/www/firewall_schedule_edit.php)</description>
+    <items>
+        <schedule type="ArrayField">
+            <name type="StrictTextField">
+                <Required>Y</Required>
+                <Mask>/^(?!(?:lan|wan)$)[a-zA-Z0-9_\-]{1,32}$/i</Mask>
+            </name>
+            <descr type="DescriptionField"/>
+            <timerange type="ArrayField">
+                <position type="OptionField">
+                    <Multiple>Y</Multiple>
+                    <OptionValues>
+                        <option value="1">Mon</option>
+                        <option value="2">Tue</option>
+                        <option value="3">Wed</option>
+                        <option value="4">Thu</option>
+                        <option value="5">Fri</option>
+                        <option value="6">Sat</option>
+                        <option value="7">Sun</option>
+                    </OptionValues>
+                </position>
+                <month type="IntegerListField"/>
+                <day type="IntegerListField"/>
+                <hour type="StrictTextField">
+                    <Required>Y</Required>
+                    <Mask>/^([01]?[0-9]|2[0-3]):[0-5][0-9]-([01]?[0-9]|2[0-4]):[0-5][0-9]$/</Mask>
+                </hour>
+                <rangedescr type="TextField"/>
+            </timerange>
+            <schedlabel type="StrictTextField"/>
+        </schedule>
+    </items>
+</model>

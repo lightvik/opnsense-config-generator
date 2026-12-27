@@ -1,3 +1,5 @@
-from opnsense_config_generator.cli import main
+import sys
 
-main()
+from .cli import main
+
+sys.exit(main())

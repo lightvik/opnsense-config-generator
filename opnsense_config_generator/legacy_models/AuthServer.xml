@@ -1,0 +1,102 @@
+<model>
+    <mount>/system/authserver+</mount>
+    <description>System: Access: Servers (src/www/system_authservers.php)</description>
+    <items>
+        <authserver type="ArrayField">
+            <name type="TextField">
+                <Required>Y</Required>
+                <Mask>/^[a-z0-9_+\-.\s]+$/i</Mask>
+            </name>
+            <type type="OptionField">
+                <Required>Y</Required>
+                <OptionValues>
+                    <ldap>ldap</ldap>
+                    <ldap-totp>ldap-totp</ldap-totp>
+                    <radius>radius</radius>
+                    <totp>totp</totp>
+                </OptionValues>
+            </type>
+            <refid type="StrictTextField"/>
+            <host type="HostnameField"/>
+            <!-- RADIUS -->
+            <radius_auth_port type="PortField"/>
+            <radius_acct_port type="PortField"/>
+            <radius_secret type="TextField"/>
+            <radius_timeout type="IntegerField">
+                <MinimumValue>1</MinimumValue>
+            </radius_timeout>
+            <radius_stationid type="TextField"/>
+            <radius_protocol type="OptionField">
+                <OptionValues>
+                    <PAP>PAP</PAP>
+                    <MSCHAPv2>MSCHAPv2</MSCHAPv2>
+                </OptionValues>
+            </radius_protocol>
+            <radius_nasipaddress type="NetworkField">
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+            </radius_nasipaddress>
+            <sync_memberof type="BooleanField"/>
+            <sync_memberof_groups type="GroupNameField">
+                <Multiple>Y</Multiple>
+            </sync_memberof_groups>
+            <sync_default_groups type="GroupNameField">
+                <Multiple>Y</Multiple>
+            </sync_default_groups>
+            <sync_create_local_users type="BooleanField"/>
+            <!-- LDAP -->
+            <ldap_port type="PortField"/>
+            <ldap_urltype type="OptionField">
+                <OptionValues>
+                    <option value="TCP - Standard">TCP - Standard</option>
+                    <StartTLS>StartTLS</StartTLS>
+                    <option value="SSL - Encrypted">SSL - Encrypted</option>
+                </OptionValues>
+            </ldap_urltype>
+            <ldap_protver type="OptionField">
+                <OptionValues>
+                    <option value="2">2</option>
+                    <option value="3">3</option>
+                </OptionValues>
+            </ldap_protver>
+            <ldap_scope type="OptionField">
+                <OptionValues>
+                    <one>one</one>
+                    <subtree>subtree</subtree>
+                </OptionValues>
+            </ldap_scope>
+            <ldap_basedn type="TextField"/>
+            <ldap_authcn type="TextField"/>
+            <ldap_extended_query type="TextField"/>
+            <ldap_attr_user type="TextField"/>
+            <ldap_binddn type="TextField"/>
+            <ldap_bindpw type="TextField"/>
+            <ldap_read_properties type="BooleanField"/>
+            <ldap_attr_memberof type="TextField"/>
+            <ldap_sync_memberof type="BooleanField"/>
+            <ldap_sync_memberof_constraint type="BooleanField"/>
+            <ldap_sync_memberof_groups type="GroupNameField">
+                <Multiple>Y</Multiple>
+            </ldap_sync_memberof_groups>
+            <ldap_sync_default_groups type="GroupNameField">
+                <Multiple>Y</Multiple>
+            </ldap_sync_default_groups>
+            <ldap_sync_create_local_users type="BooleanField"/>
+            <caseInSensitiveUsernames type="BooleanField"/>
+            <!-- Time based one time password -->
+            <otpLength type="OptionField">
+                <OptionValues>
+                    <option value="6">6</option>
+                    <option value="8">8</option>
+                </OptionValues>
+            </otpLength>
+            <timeWindow type="IntegerField">
+                <MinimumValue>1</MinimumValue>
+            </timeWindow>
+            <graceperiod type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+            </graceperiod>
+            <passwordFirst type="BooleanField"/>
+        </authserver>
+    </items>
+</model>

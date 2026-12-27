@@ -1,0 +1,74 @@
+<model>
+    <mount>/ppps</mount>
+    <description>Interfaces: Devices: Point-to-Point (src/www/interfaces_ppps_edit.php)</description>
+    <items>
+        <ppp type="ArrayField">
+            <type type="OptionField">
+                <Required>Y</Required>
+                <OptionValues>
+                    <ppp>ppp</ppp>
+                    <pppoe>pppoe</pppoe>
+                    <pptp>pptp</pptp>
+                    <l2tp>l2tp</l2tp>
+                </OptionValues>
+            </type>
+            <ptpid type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+            </ptpid>
+            <if type="StrictTextField"/>
+            <ports type="DeviceField">
+                <Multiple>Y</Multiple>
+            </ports>
+            <username type="TextField"/>
+            <password type="Base64TextField"/>
+            <descr type="DescriptionField"/>
+            <ondemand type="BooleanField"/>
+            <idletimeout type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+            </idletimeout>
+            <provider type="HostnameField"/>
+            <hostuniq type="TextField"/>
+            <localip type="NetworkField">
+                <AsList>Y</AsList>
+                <AddressFamily>ipv4</AddressFamily>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+            </localip>
+            <subnet type="IntegerListField"/>
+            <gateway type="NetworkField">
+                <AsList>Y</AsList>
+                <AddressFamily>ipv4</AddressFamily>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+            </gateway>
+            <remotenet type="NetworkField">
+                <AsList>Y</AsList>
+                <AddressFamily>ipv4</AddressFamily>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+            </remotenet>
+            <initstr type="Base64TextField"/>
+            <simpin type="StrictTextField"/>
+            <pin-wait type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+            </pin-wait>
+            <apn type="StrictTextField"/>
+            <apnum type="IntegerField">
+                <MinimumValue>1</MinimumValue>
+            </apnum>
+            <phone type="StrictTextField"/>
+            <connect-timeout type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+            </connect-timeout>
+            <shortseq type="BooleanField"/>
+            <acfcomp type="BooleanField"/>
+            <protocomp type="BooleanField"/>
+            <vjcomp type="BooleanField"/>
+            <tcpmssfix type="BooleanField"/>
+            <bandwidth type="IntegerListField"/>
+            <mtu type="IntegerListField"/>
+            <mru type="IntegerListField"/>
+            <mrru type="IntegerListField"/>
+        </ppp>
+    </items>
+</model>

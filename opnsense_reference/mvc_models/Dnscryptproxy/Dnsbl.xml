@@ -1,0 +1,37 @@
+<model>
+    <mount>//OPNsense/dnscryptproxy/dnsbl</mount>
+    <description>DNSBL configuration</description>
+    <version>1.0.0</version>
+    <items>
+        <enabled type="BooleanField">
+            <Default>0</Default>
+            <Required>Y</Required>
+        </enabled>
+        <type type="OptionField">
+            <Multiple>Y</Multiple>
+            <OptionValues>
+                <aa>AdAway List</aa>
+                <ag>AdGuard List</ag>
+                <bla>Blocklist.site Ads</bla>
+                <blf>Blocklist.site Fraud</blf>
+                <blp>Blocklist.site Phishing</blp>
+                <el>Easy List</el>
+                <ep>Easyprivacy List</ep>
+                <nc>NoCoin List</nc>
+                <pt>PornTop1M List</pt>
+                <ob>OISD big (wildcard)</ob>
+                <os>OISD small (wildcard)</os>
+                <on>OISD NSFW (wildcard)</on>
+                <ons>OISD NSFW small (wildcard)</ons>
+                <qf>Q-Feeds (when installed)</qf>
+                <sa>Simple Ad List</sa>
+                <st>Simple Tracker List</st>
+                <sb>Steven Black List</sb>
+                <ws>WindowsSpyBlocker (spy)</ws>
+                <wsu>WindowsSpyBlocker (update)</wsu>
+                <wse>WindowsSpyBlocker (extra)</wse>
+                <yy>YoYo List</yy>
+            </OptionValues>
+        </type>
+    </items>
+</model>

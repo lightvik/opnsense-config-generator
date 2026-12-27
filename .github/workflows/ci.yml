@@ -34,13 +34,51 @@ jobs:
         run: ruff format --check .
 
       - name: Mypy
-        run: mypy opnsense_config_generator
+        run: mypy opnsense_config_generator scripts
 
       - name: Pytest
         run: pytest
 
+  # Примеры из docs проходят миграции, валидацию и шаблоны настоящей OPNsense. Образ генератора
+  # собирается и запускается на обеих платформах, для которых он публикуется.
+  opnsense:
+    strategy:
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements-dev.txt
+          pip install -e .
+
+      - name: Build the OPNsense test bench
+        run: |
+          docker build -t opnsense-stand \
+            --build-arg "OPNSENSE_VERSION=$(cat opnsense_reference/VERSION)" tests/opnsense
+
+      - name: Validate the examples
+        env:
+          OPNSENSE_STAND: opnsense-stand
+        run: pytest tests/test_opnsense.py
+
+      - name: Build and try the image of the generator
+        run: |
+          docker build -t generator .
+          mkdir work && cp docs/minimal_config.yaml.j2 work/config.yaml.j2
+          docker run --rm --volume "$PWD/work:/work" --env ROOT_PASSWORD=example generator
+          sudo cat work/build/config.xml | docker run --rm -i opnsense-stand
+
   docker:
-    needs: lint-and-test
+    needs: [lint-and-test, opnsense]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-latest
     permissions:

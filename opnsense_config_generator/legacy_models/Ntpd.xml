@@ -1,0 +1,48 @@
+<model>
+    <mount>/ntpd</mount>
+    <description>Services: Network Time (src/www/services_ntpd.php, src/etc/inc/plugins.inc.d/ntpd.inc)</description>
+    <items>
+        <!-- stored as system.timeservers plus one list of names per option -->
+        <servers type="ArrayField" volatile="true">
+            <address type="HostnameField">
+                <Required>Y</Required>
+            </address>
+            <prefer type="BooleanField"/>
+            <iburst type="BooleanField"/>
+            <noselect type="BooleanField"/>
+            <pool type="BooleanField"/>
+        </servers>
+        <prefer type="TextField"/>
+        <iburst type="TextField"/>
+        <noselect type="TextField"/>
+        <ispool type="TextField"/>
+        <interface type="InterfaceField">
+            <Multiple>Y</Multiple>
+        </interface>
+        <clientmode type="BooleanField"/>
+        <orphan type="IntegerField">
+            <MinimumValue>0</MinimumValue>
+            <MaximumValue>15</MaximumValue>
+        </orphan>
+        <maxclock type="IntegerField">
+            <MinimumValue>2</MinimumValue>
+            <MaximumValue>99</MaximumValue>
+        </maxclock>
+        <logpeer type="BooleanField"/>
+        <logsys type="BooleanField"/>
+        <clockstats type="BooleanField"/>
+        <loopstats type="BooleanField"/>
+        <peerstats type="BooleanField"/>
+        <statsgraph type="BooleanField"/>
+        <!-- access restrictions, 1 lifts the restriction -->
+        <kod type="BooleanField"/>
+        <limited type="BooleanField"/>
+        <nomodify type="BooleanField"/>
+        <nopeer type="BooleanField"/>
+        <notrap type="BooleanField"/>
+        <noserve type="BooleanField"/>
+        <query type="BooleanField"/>
+        <custom_options type="TextField"/>
+        <leapsec type="Base64TextField"/>
+    </items>
+</model>

@@ -8,8 +8,9 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip3 install --no-cache-dir -r requirements.txt
 
-COPY opnsense_config_generator/ ./opnsense_config_generator/
 COPY pyproject.toml .
+COPY opnsense_reference/ ./opnsense_reference/
+COPY opnsense_config_generator/ ./opnsense_config_generator/
 RUN pip3 install --no-cache-dir --no-deps .
 
 WORKDIR /work

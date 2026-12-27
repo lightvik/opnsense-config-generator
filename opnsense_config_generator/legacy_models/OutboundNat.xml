@@ -1,0 +1,16 @@
+<model>
+    <mount>/nat/outbound</mount>
+    <description>Firewall: NAT: Outbound mode (Firewall/FieldTypes/SNatModeField.php)</description>
+    <items>
+        <mode type="OptionField">
+            <Required>Y</Required>
+            <Default>automatic</Default>
+            <OptionValues>
+                <automatic>automatic</automatic>
+                <hybrid>hybrid</hybrid>
+                <advanced>advanced</advanced>
+                <disabled>disabled</disabled>
+            </OptionValues>
+        </mode>
+    </items>
+</model>

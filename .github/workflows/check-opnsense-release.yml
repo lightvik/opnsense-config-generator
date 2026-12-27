@@ -24,8 +24,6 @@ jobs:
 
       - name: Run release check
         id: check
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set +e
           output=$(python scripts/check_new_opnsense_release.py)
@@ -33,7 +31,7 @@ jobs:
           echo "$output"
           if [ "$exit_code" -eq 2 ]; then
             # New release detected — this is a notification, not a CI failure.
-            version=$(echo "$output" | grep -oP 'NEW RELEASE DETECTED: \K[\d.]+')
+            version=$(echo "$output" | sed -n 's/^NEW RELEASE DETECTED: //p')
             echo "new_version=$version" >> "$GITHUB_OUTPUT"
             echo "$output" >> "$GITHUB_STEP_SUMMARY"
             exit 0
@@ -46,17 +44,29 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NEW_VERSION: ${{ steps.check.outputs.new_version }}
         run: |
-          existing=$(gh issue list --state open --search "OPNsense ${NEW_VERSION}" --json number --jq '.[0].number')
-          if [ -n "$existing" ]; then
-            echo "Issue #$existing already exists, skipping."
-            exit 0
-          fi
-          gh issue create \
-            --title "New OPNsense release: ${NEW_VERSION}" \
-            --body "OPNsense **${NEW_VERSION}** has been released.
+          open_issue() {
+            gh issue list --state open --limit 200 --json number,title,author --jq '
+              [.[] | select(.author.is_bot and (.title | startswith("New OPNsense release: ")))][0]
+              // empty | "\(.number) \(.title)"'
+          }
 
-          To update the reference files, run:
-          \`\`\`
-          python scripts/sync_opnsense_reference.py
-          \`\`\`
-          Then bump \`OPNSENSE_VERSION\` in \`opnsense_config_generator/version.py\` and create a new tag."
+          # One open issue is enough: its title names the newest version, a comment notifies about it.
+          report() {
+            local issue title="New OPNsense release: ${NEW_VERSION}"
+            issue=$(open_issue) || return
+            if [ -z "$issue" ]; then
+              gh issue create --title "$title" --body \
+                "How to update: \`docs/development.md\`, section «Обновление до новой версии OPNsense»."
+            elif [ "${issue#* }" != "$title" ]; then
+              gh issue comment "${issue%% *}" --body "OPNsense ${NEW_VERSION} is out." &&
+                gh issue edit "${issue%% *}" --title "$title"
+            fi
+          }
+
+          # A short failure of GitHub is no reason for a failed run.
+          for pause in 30 120 300; do
+            report && exit
+            echo "Next attempt in $pause s"
+            sleep "$pause"
+          done
+          report

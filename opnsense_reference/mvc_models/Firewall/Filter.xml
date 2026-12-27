@@ -1,9 +1,21 @@
 <model>
     <mount>//OPNsense/Firewall/Filter</mount>
-    <version>1.0.4</version>
+    <version>1.0.6</version>
     <migration_prefix>MFP</migration_prefix>
     <description>Firewall rules (new)</description>
     <items>
+        <general>
+            <snat_mode type=".\SNatModeField" volatile="true">
+                <Required>Y</Required>
+                <Default>automatic</Default>
+                <OptionValues>
+                    <automatic>Automatic Source NAT rule generation</automatic>
+                    <hybrid>Hybrid Source NAT rule generation</hybrid>
+                    <advanced>Manual Source NAT rule generation</advanced>
+                    <disabled>Disable Source NAT rule generation</disabled>
+                </OptionValues>
+            </snat_mode>
+        </general>
         <rules>
             <rule type=".\FilterRuleField">
                 <enabled type="BooleanField">
@@ -61,6 +73,17 @@
                     </Filters>
                     <AllowDynamic>Y</AllowDynamic>
                 </interface>
+                <received-on-not type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </received-on-not>
+                <received-on type="InterfaceField">
+                    <Multiple>Y</Multiple>
+                    <Filters>
+                        <if>/^(?!lo0$).*/</if>
+                    </Filters>
+                    <AllowDynamic>Y</AllowDynamic>
+                </received-on>
                 <direction type="OptionField">
                     <Required>Y</Required>
                     <Default>in</Default>
@@ -76,7 +99,7 @@
                     <OptionValues>
                         <inet>IPv4</inet>
                         <inet6>IPv6</inet6>
-                        <inet46>IPv4+IPv6</inet46>
+                        <inet46>any</inet46>
                     </OptionValues>
                 </ipprotocol>
                 <protocol type="ProtocolField">
@@ -248,6 +271,32 @@
                     <MinimumValue>1</MinimumValue>
                     <MaximumValue>2147483647</MaximumValue>
                 </max-src-conn-rates>
+                <max-pkt-rate-number type="IntegerField">
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>4294967</MaximumValue>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>Packet rate number and seconds must either both be set or left empty.</ValidationMessage>
+                            <type>DependConstraint</type>
+                            <addFields>
+                                <field1>max-pkt-rate-seconds</field1>
+                            </addFields>
+                        </check001>
+                    </Constraints>
+                </max-pkt-rate-number>
+                <max-pkt-rate-seconds type="IntegerField">
+                    <MinimumValue>1</MinimumValue>
+                    <MaximumValue>2147483647</MaximumValue>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>Packet rate number and seconds must either both be set or left empty.</ValidationMessage>
+                            <type>DependConstraint</type>
+                            <addFields>
+                                <field1>max-pkt-rate-number</field1>
+                            </addFields>
+                        </check001>
+                    </Constraints>
+                </max-pkt-rate-seconds>
                 <overload type="ModelRelationField">
                     <Model>
                         <aliases>
@@ -309,36 +358,36 @@
                         <opt7 value="7">Network Control (7, highest)</opt7>
                     </OptionValues>
                 </set-prio-low>
-                <tag type="TextField">
+                <tag type="StrictTextField">
                     <Mask>/^([0-9a-zA-Z.,_\-]){0,512}$/u</Mask>
                 </tag>
-                <tagged type="TextField">
+                <tagged type="StrictTextField">
                     <Mask>/^([0-9a-zA-Z.,_\-]){0,512}$/u</Mask>
                 </tagged>
                 <tcpflags1 type="OptionField">
                     <Multiple>Y</Multiple>
                     <OptionValues>
-                        <syn>syn</syn>
-                        <ack>ack</ack>
-                        <fin>fin</fin>
-                        <rst>rst</rst>
-                        <psh>psh</psh>
-                        <urg>urg</urg>
-                        <ece>ece</ece>
-                        <cwr>cwr</cwr>
+                        <syn/>
+                        <ack/>
+                        <fin/>
+                        <rst/>
+                        <psh/>
+                        <urg/>
+                        <ece/>
+                        <cwr/>
                     </OptionValues>
                 </tcpflags1>
                 <tcpflags2 type="OptionField">
                     <Multiple>Y</Multiple>
                     <OptionValues>
-                        <syn>syn</syn>
-                        <ack>ack</ack>
-                        <fin>fin</fin>
-                        <rst>rst</rst>
-                        <psh>psh</psh>
-                        <urg>urg</urg>
-                        <ece>ece</ece>
-                        <cwr>cwr</cwr>
+                        <syn/>
+                        <ack/>
+                        <fin/>
+                        <rst/>
+                        <psh/>
+                        <urg/>
+                        <ece/>
+                        <cwr/>
                     </OptionValues>
                 </tcpflags2>
                 <tcpflags_any type="BooleanField"/>
@@ -398,6 +447,7 @@
                     <ValidationMessage>Related pipe or queue not found.</ValidationMessage>
                 </shaper2>
                 <description type="DescriptionField"/>
+                <audit type="JsonAuditField"/>
             </rule>
         </rules>
         <snatrules>
@@ -410,6 +460,10 @@
                     <Default>0</Default>
                     <Required>Y</Required>
                 </nonat>
+                <nosync type="BooleanField">
+                    <Default>0</Default>
+                    <Required>Y</Required>
+                </nosync>
                 <sequence type=".\FilterSequenceField">
                     <MinimumValue>1</MinimumValue>
                     <MaximumValue>999999</MaximumValue>
@@ -417,9 +471,10 @@
                     <Required>Y</Required>
                     <Default>1</Default>
                 </sequence>
+                <sort_order type="TextField" volatile="true"/>
+                <prio_group type="TextField" volatile="true"/>
                 <interface type="InterfaceField">
                     <Required>Y</Required>
-                    <Default>lan</Default>
                     <Filters>
                         <if>/^(?!lo0$).*/</if>
                     </Filters>
@@ -468,14 +523,27 @@
                     <EnableAlias>Y</EnableAlias>
                     <ValidationMessage>Please specify a valid portnumber, name, alias or range.</ValidationMessage>
                 </destination_port>
-                <target type="NetworkAliasField">
-                    <Default>wanip</Default>
-                    <Required>Y</Required>
-                </target>
+                <target type="NetworkAliasField"/>
                 <target_port type="PortField">
                     <EnableWellKnown>Y</EnableWellKnown>
                     <EnableRanges>Y</EnableRanges>
+                    <EnableAlias>Y</EnableAlias>
+                    <ValidationMessage>Please specify a valid port number, well-known name, alias or range.</ValidationMessage>
                 </target_port>
+                <poolopts type="OptionField">
+                    <OptionValues>
+                        <p1 value="round-robin">Round Robin</p1>
+                        <p2 value="round-robin sticky-address">Round Robin with Sticky Address</p2>
+                        <p3 value="random">Random</p3>
+                        <p4 value="random sticky-address">Random with Sticky Address</p4>
+                        <p5 value="source-hash">Source Hash</p5>
+                        <p6 value="bitmask">Bitmask</p6>
+                    </OptionValues>
+                </poolopts>
+                <poolopts_sourcehashkey type="StrictTextField">
+                    <Mask>/^0x[0-9a-fA-F]{32}$/</Mask>
+                    <ValidationMessage>Source Hash Key must be 0x followed by 32 hexadecimal digits.</ValidationMessage>
+                </poolopts_sourcehashkey>
                 <staticnatport type="BooleanField"/>
                 <log type="BooleanField">
                     <Default>0</Default>
@@ -492,10 +560,15 @@
                     <Multiple>Y</Multiple>
                     <ValidationMessage>Related category not found.</ValidationMessage>
                 </categories>
-                <tagged type="TextField">
+                <tag type="StrictTextField">
+                    <Mask>/^([0-9a-zA-Z.,_\-]){0,512}$/u</Mask>
+                </tag>
+                <tagged type="StrictTextField">
                     <Mask>/^([0-9a-zA-Z.,_\-]){0,512}$/u</Mask>
                 </tagged>
+                <endpoint-independent type="BooleanField"/>
                 <description type="DescriptionField"/>
+                <audit type="JsonAuditField"/>
             </rule>
         </snatrules>
         <npt>
@@ -515,6 +588,8 @@
                     <Required>Y</Required>
                     <Default>1</Default>
                 </sequence>
+                <sort_order type="TextField" volatile="true"/>
+                <prio_group type="TextField" volatile="true"/>
                 <interface type="InterfaceField">
                     <Required>Y</Required>
                     <Default>lan</Default>
@@ -533,8 +608,20 @@
                     <AddressFamily>ipv6</AddressFamily>
                     <NetMaskRequired>N</NetMaskRequired>
                     <WildcardEnabled>N</WildcardEnabled>
+                    <Constraints>
+                        <check001>
+                            <ValidationMessage>A value is required when not using a track interface.</ValidationMessage>
+                            <type>SetIfConstraint</type>
+                            <field>trackif</field>
+                        </check001>
+                    </Constraints>
                 </destination_net>
                 <trackif type="InterfaceField">
+                    <Constraints>
+                        <check001>
+                            <reference>destination_net.check001</reference>
+                        </check001>
+                    </Constraints>
                 </trackif>
                 <categories type="ModelRelationField">
                     <Model>
@@ -548,6 +635,7 @@
                     <ValidationMessage>Related category not found.</ValidationMessage>
                 </categories>
                 <description type="DescriptionField"/>
+                <audit type="JsonAuditField"/>
             </rule>
         </npt>
         <onetoone>
@@ -567,6 +655,8 @@
                     <Required>Y</Required>
                     <Default>1</Default>
                 </sequence>
+                <sort_order type="TextField" volatile="true"/>
+                <prio_group type="TextField" volatile="true"/>
                 <interface type="InterfaceField">
                     <Required>Y</Required>
                     <Default>wan</Default>
@@ -621,6 +711,7 @@
                     <ValidationMessage>Related category not found.</ValidationMessage>
                 </categories>
                 <description type="DescriptionField"/>
+                <audit type="JsonAuditField"/>
             </rule>
         </onetoone>
     </items>

@@ -1,0 +1,12 @@
+<model>
+    <mount>/syslog</mount>
+    <description>Firewall log settings (src/www/system_advanced_firewall.php, src/etc/inc/filter.inc)</description>
+    <items>
+        <nologdefaultblock type="BooleanField"/>
+        <nologdefaultpass type="BooleanField"/>
+        <nologbogons type="BooleanField"/>
+        <nologprivatenets type="BooleanField"/>
+        <logoutboundnat type="BooleanField"/>
+        <nologlighttpd type="BooleanField"/>
+    </items>
+</model>
