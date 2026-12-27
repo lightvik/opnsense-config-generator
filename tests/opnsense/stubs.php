@@ -63,6 +63,11 @@ namespace OPNsense\Core {
                         }
                     }
                     break;
+                case 'ddclient opnbackend supported':
+                case 'stunnel ssl ciphers':
+                case 'tinc list ciphers':
+                    /* these scripts work everywhere */
+                    return shell_exec($this->actions()[$event]['command'] . ' 2>/dev/null');
                 case 'configd actions json':
                     return json_encode($this->actions());
                 case 'interface list ifconfig':
