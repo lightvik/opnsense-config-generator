@@ -29,6 +29,9 @@ root_password=$(random 24)
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 \
     -subj '/CN=Example CA' -keyout "$tmp/ca.key" -out "$tmp/ca.crt" \
     -addext 'keyUsage=critical,keyCertSign,cRLSign' 2>/dev/null
+openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 \
+    -subj '/CN=Example Proxy CA' -keyout "$tmp/proxy_ca.key" -out "$tmp/proxy_ca.crt" \
+    -addext 'keyUsage=critical,keyCertSign,cRLSign' 2>/dev/null
 certificate server vpn.example.com serverAuth \
     DNS:vpn.example.com,DNS:fw1.example.com,DNS:fw2.example.com
 certificate client site-a.example.com clientAuth DNS:site-a.example.com
@@ -41,15 +44,20 @@ ssh-keygen -q -t ed25519 -N '' -C backup@example.com -f "$tmp/git"
     echo
     echo '-----END OpenVPN Static key V1-----'
 } >"$tmp/static.key"
+openssl genrsa -traditional -out "$tmp/tinc.key" 2048 2>/dev/null
+openssl rsa -in "$tmp/tinc.key" -RSAPublicKey_out -out "$tmp/tinc.pub" 2>/dev/null
 
 {
     line root_password "$root_password"
     line root_password_hash "$(openssl passwd -6 "$root_password")"
     line fwadmin_ssh_key "$(cat "$tmp/fwadmin.pub")"
-    for name in carp_password ldap_password pppoe_password ipsec_psk wifi_passphrase; do
+    for name in carp_password ldap_password pppoe_password ipsec_psk wifi_passphrase \
+        proxy_password routing_password vpn_password smtp_password tor_password ups_password \
+        maltrail_password monitoring_password backup_password; do
         line "$name" "$(random 16)"
     done
     line radius_secret "$(random 32)"
+    line cloud_token "$(random 40)"
     line zabbix_psk "$(openssl rand -hex 32)"
     for name in rndc_secret wireguard_private_key wireguard_shared_key; do
         line "$name" "$(openssl rand -base64 32)"
@@ -60,6 +68,11 @@ ssh-keygen -q -t ed25519 -N '' -C backup@example.com -f "$tmp/git"
         block "${name}_crt" "$tmp/$name.crt"
         block "${name}_key" "$tmp/$name.key"
     done
+    for name in crt key; do
+        block "proxy_ca_$name" "$tmp/proxy_ca.$name"
+    done
+    block tinc_private_key "$tmp/tinc.key"
+    block tinc_public_key "$tmp/tinc.pub"
     block openvpn_static_key "$tmp/static.key"
 } >"$out"
 cp "$tmp/fwadmin" "$(dirname "$out")/fwadmin_ed25519"

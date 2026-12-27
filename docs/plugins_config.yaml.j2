@@ -1,0 +1,712 @@
+{#- Плагины, которых нет в docs/full_config.yaml.j2: один раздел на каждый, на вымышленной системе.
+
+    sh docs/make-secrets.sh                    # один раз, создаёт secrets.yaml
+    opnsense-config-generator render --template docs/plugins_config.yaml.j2 --output build/config.xml
+
+    Это справочник: на настоящем фаерволе не нужны одновременно HAProxy, Caddy и Nginx или Tailscale,
+    ZeroTier и NetBird. Берите отсюда отдельные разделы. Полный список ключей: docs/reference.md или
+    «opnsense-config-generator schema <раздел>». #}
+{%- set secrets = load_yaml(env.get('SECRETS_FILE', 'secrets.yaml')) %}
+
+system:
+  hostname: fw
+  domain: example.com
+  timezone: Etc/UTC
+  dns_servers: [192.0.2.53]
+  webgui:
+    protocol: https
+    port: 8443                    # 443 занимают прокси-серверы ниже
+    disablehttpredirect: true     # и 80 тоже
+    ssl_certref: Web
+  firmware:
+    plugins:
+      - os-apcupsd
+      - os-c-icap
+      - os-caddy
+      - os-clamav
+      - os-cloudflared
+      - os-crowdsec
+      - os-ddclient
+      - os-freeradius
+      - os-frr
+      - os-haproxy
+      - os-igmp-proxy
+      - os-isc-dhcp
+      - os-lldpd
+      - os-maltrail
+      - os-mdns-repeater
+      - os-net-snmp
+      - os-netbird
+      - os-netdata
+      - os-nextcloud-backup
+      - os-nginx
+      - os-node_exporter
+      - os-ntopng
+      - os-nut
+      - os-openconnect
+      - os-postfix
+      - os-redis
+      - os-relayd
+      - os-rfc2136
+      - os-rspamd
+      - os-sftp-backup
+      - os-squid
+      - os-stunnel
+      - os-tailscale
+      - os-tayga
+      - os-telegraf
+      - os-tinc
+      - os-tor
+      - os-upnp
+      - os-wazuh-agent
+      - os-zabbix8-proxy
+      - os-zerotier
+  users:
+    - name: root
+      password: {{ secrets.root_password_hash | tojson }}
+
+certs:
+  ca:
+    - description: Example CA
+      crt: {{ secrets.ca_crt | tojson }}
+    - description: Proxy CA         # подписывает сертификаты сайтов при sslbump, нужен закрытый ключ
+      crt: {{ secrets.proxy_ca_crt | tojson }}
+      prv: {{ secrets.proxy_ca_key | tojson }}
+  cert:
+    - description: Web
+      crt: {{ secrets.server_crt | tojson }}
+      prv: {{ secrets.server_key | tojson }}
+      caref: Example CA
+
+interfaces:
+  wan:
+    if: vtnet0
+    ipaddr: 203.0.113.2/24
+    ipaddrv6: 2001:db8:ffff::2/64
+    gateway: WAN_GW
+  lan:
+    if: vtnet1
+    ipaddr: 192.0.2.1/25
+    ipaddrv6: 2001:db8:1::1/64
+  opt1:
+    if: vtnet2
+    description: DMZ
+    ipaddr: 198.51.100.1/24
+    ipaddrv6: 2001:db8:2::1/64
+  opt2:
+    if: vtnet3
+    description: Guest
+    ipaddr: 192.0.2.129/25
+
+gateways:
+  - {name: WAN_GW, interface: wan, gateway: 203.0.113.1, defaultgw: true}
+
+aliases:
+  - {name: AdminHosts, type: host, content: [192.0.2.10, 192.0.2.11]}
+
+filter:
+  rules:
+    - {interface: lan, ipprotocol: inet46, source: lan, description: LAN без ограничений}
+
+cron:
+  - {command: proxy fetchacls, minutes: 15, hours: 4, description: Списки доступа Squid}
+
+# ============================================================================ прокси и балансировка
+haproxy:                          # os-haproxy
+  enabled: true
+  tuning:
+    nbthread: 2
+    max_connections: 10000
+  defaults:
+    timeout_client: 30s
+    timeout_server: 60s
+    init_addr: [last, libc, none]   # без none HAProxy не запустится, пока имя сервера не разрешается
+  stats:
+    enabled: true
+    port: 8822                    # только на 127.0.0.1
+    auth_enabled: true
+    allowed_users: [monitoring]
+  cache: {enabled: true, total_max_size: 64}
+  frontends:
+    - name: https
+      bind: ["203.0.113.2:443"]
+      mode: http
+      ssl_enabled: true
+      ssl_certificates: [Web]
+      ssl_default_certificate: Web
+      default_backend: www
+      forward_for: true
+      linked_actions: [admin-only, api]   # по порядку
+      linked_errorfiles: [maintenance]
+    - name: http
+      bind: ["203.0.113.2:80"]
+      mode: http
+      linked_actions: [to-https]
+  backends:
+    - name: www
+      mode: http
+      algorithm: leastconn
+      linked_servers: [www1, www2]
+      health_check: http-ok
+      persistence: cookie
+      persistence_cookiename: SRV
+    - name: api
+      mode: http
+      algorithm: roundrobin
+      linked_servers: [api]
+      linked_resolver: lan-dns
+      health_check_enabled: false
+  servers:
+    - {name: www1, address: 198.51.100.11, port: 8080}
+    - {name: www2, address: 198.51.100.12, port: 8080, weight: 50}
+    - {name: api, address: api.example.com, port: 443, ssl: true, ssl_verify: true}
+  healthchecks:
+    - {name: http-ok, type: http, http_method: get, http_uri: /health, http_version: http11, http_host: www.example.com}
+  acls:                           # условия, действия ниже ссылаются на них по имени
+    - {name: is-api, expression: path_beg, path_beg: /api/}
+    - {name: is-admin, expression: path_beg, path_beg: /admin}
+    - {name: from-outside, expression: src, src: 192.0.2.0/25, negate: true}
+  actions:
+    - {name: api, type: use_backend, use_backend: api, linked_acls: [is-api]}
+    - name: admin-only
+      type: http-request
+      http_request_action: deny
+      linked_acls: [is-admin, from-outside]
+    - {name: to-https, type: http-request, http_request_action: redirect, http_request_option: scheme https}
+  errorfiles:
+    - name: maintenance
+      code: x503
+      content: |
+        HTTP/1.0 503 Service Unavailable
+        Content-Type: text/plain
+
+        Maintenance
+  users:
+    - {name: monitoring, password: {{ secrets.proxy_password | tojson }}}
+  resolvers:
+    - {name: lan-dns, nameservers: ["192.0.2.53:53"]}
+  cronjobs: {sync_certs: true}    # забирать обновлённые сертификаты, задание cron создаётся само
+
+caddy:                            # os-caddy
+  enabled: true
+  http_port: 8000                 # пусто: 80
+  https_port: 8444                # пусто: 443
+  tls_email: admin@example.com
+  tls_auto_https: disable_redirects
+  enable_layer4: true
+  auth_provider: authelia
+  auth_to_domain: 198.51.100.30
+  auth_to_port: 9091
+  auth_to_uri: /api/authz/forward-auth
+  reverseproxy:
+    reverse:                      # домены
+      - {from_domain: app.example.com, custom_certificate: Web, access_log: true, description: Приложение}
+      - {from_domain: "*.lab.example.com", custom_certificate: Web, accesslist: LAN, description: Лаборатория}
+    subdomain:
+      - {from_domain: git.lab.example.com, reverse: "*.lab.example.com"}
+    handle:                       # куда передавать запросы домена
+      - reverse: app.example.com
+        to_domain: [198.51.100.21, 198.51.100.22]
+        to_port: 8080
+        lb_policy: round_robin
+        health_uri: /health
+        header: [X-Real-IP]
+      - {reverse: app.example.com, handle_path: /internal/*, basicauth: [operator], to_domain: [198.51.100.21], to_port: 9000}
+      - {reverse: "*.lab.example.com", subdomain: git.lab.example.com, to_domain: [198.51.100.23], to_port: 3000, forward_auth: true}
+    accesslist:
+      - {accesslist_name: LAN, client_ips: [192.0.2.0/25, "2001:db8:1::/64"]}
+    basicauth:
+      - {basicauthuser: operator, basicauthpass: {{ secrets.proxy_password | tojson }}}    # будет хеш bcrypt
+    header:
+      - {header_type: X-Real-IP, header_value: "{remote_host}"}
+    layer4:                       # TCP и UDP целиком, без расшифровки
+      - {type: global, protocol: tcp, from_port: 2222, matchers: ssh, to_domain: [198.51.100.24], to_port: 22}
+      - {matchers: tlssni, from_domain: [mail.example.com], to_domain: [198.51.100.25], to_port: 443}
+
+nginx:                            # os-nginx
+  enabled: true
+  http:
+    workerprocesses: 2
+    keepalive_timeout: 60
+  upstream_server:
+    - {description: wiki1, server: 198.51.100.41, port: 8080, priority: 10}
+    - {description: wiki2, server: 198.51.100.42, port: 8080, priority: 10, no_use: backup}
+    - {description: ldap, server: 198.51.100.43, port: 389, priority: 1}
+  upstream:
+    - {description: wiki, serverentries: [wiki1, wiki2], keepalive: 8}
+    - {description: ldap, serverentries: [ldap]}
+  credential:
+    - {username: editor, password: {{ secrets.proxy_password | tojson }}}
+  userlist:
+    - {name: editors, users: [editor]}
+  location:
+    - {description: wiki, urlpattern: /, upstream: wiki, limit_request_connections: [per-address]}
+    - {description: wiki-edit, urlpattern: /edit, upstream: wiki, authbasic: Editors, authbasicuserfile: editors}
+  http_server:
+    - servername: [wiki.example.com]
+      listen_http_address: ["198.51.100.1:8081"]
+      listen_https_address: ["198.51.100.1:8445"]
+      certificate: Web
+      locations: [wiki, wiki-edit]
+      security_header: strict
+      ip_acl: offices
+      errorpages: [broken]
+  stream_server:                  # TCP и UDP без HTTP
+    - {listen_address: ["198.51.100.1:3389"], upstream: ldap, certificate: Web}
+  ip_acl:
+    - description: offices
+      entries: [{network: 192.0.2.0/24, action: allow}]
+      default_action: deny
+  limit_zone:
+    - {description: addresses, rate: 20, rate_unit: r/s, size: 10}
+  limit_request_connection:
+    - {description: per-address, limit_zone: [addresses], connection_count: 10, burst: 20}
+  security_header:
+    - {description: strict, referrer: no-referrer, content_type_options: true, strict_transport_security_time: 31536000}
+  errorpage:
+    - {name: broken, statuscodes: [502, 503], pagecontent: {{ 'PGgxPlRlbXBvcmFyeSBwcm9ibGVtPC9oMT4K' | tojson }}}    # Base64
+
+squid:                            # os-squid, прокси для пользователей
+  enabled: true
+  visible_email: proxy@example.com
+  visible_hostname: proxy.example.com
+  cache:
+    local: {enabled: true, size: 1024}
+  forward:
+    interfaces: [lan]
+    port: 3128
+    sslbump: true
+    sslurlonly: true              # только имена сайтов из SNI, соединения не расшифровываются
+    sslcertificate: Proxy CA
+    acl:
+      allowed_subnets: [192.0.2.0/25]
+      black_list: ['^https?://ads\.']
+      remote_acls:                # скачивает задание cron «proxy fetchacls», см. раздел cron
+        - {filename: ads, url: "https://lists.example.com/ads.tar.gz", description: Реклама}
+    icap:                         # проверка скачанного через c-icap ниже
+      enabled: true
+      request_url: "icap://[::1]:1344/avscan"
+      response_url: "icap://[::1]:1344/avscan"
+  pac:                            # файл автонастройки браузеров /wpad.dat
+    proxy:
+      - {name: squid, proxy_type: PROXY, url: "192.0.2.1:3128"}
+      - {name: direct, proxy_type: DIRECT}
+    match:
+      - {name: local names, match_type: plain_hostname}
+      - {name: own domain, match_type: dns_domain_is, hostname: .example.com}
+    rule:
+      - {matches: [local names, own domain], join_type: or, match_type: if, proxies: [direct]}
+      - {matches: [local names], join_type: and, match_type: unless, proxies: [squid, direct]}
+
+c_icap:                           # os-c-icap
+  enabled: true
+  antivirus: {enable_clamav: true}
+
+relayd:                           # os-relayd
+  enabled: true
+  interval: 10
+  timeout: 500                    # миллисекунды, меньше interval
+  host:
+    - {name: mail1, address: 198.51.100.51}
+    - {name: mail2, address: 198.51.100.52}
+  table:
+    - {name: mail, hosts: [mail1, mail2]}
+  tablecheck:
+    - {name: smtp, type: send, expect: "220 *"}
+  virtualserver:
+    - name: smtp
+      type: relay
+      listen_address: 198.51.100.1
+      listen_startport: 2525
+      transport_table: mail
+      transport_port: 25
+      transport_tablecheck: smtp
+
+stunnel:                          # os-stunnel, TLS для служб без него
+  enabled: true
+  services:
+    - {accept_address: 192.0.2.1, accept_port: 6360, connect_address: 198.51.100.43, connect_port: 389, servercert: Web, description: LDAPS}
+
+# =================================================================================== маршрутизация
+frr:                              # os-frr
+  enabled: true
+  bgp:
+    enabled: true
+    asnumber: 64496
+    routerid: 203.0.113.2
+    networks: [192.0.2.0/24, "2001:db8:1::/64"]
+    neighbors:
+      - address: 203.0.113.1
+        description: ISP
+        remoteas: 64511
+        password: {{ secrets.routing_password | tojson }}
+        localip: 203.0.113.2        # нужен вместе с паролем
+        updatesource: wan
+        soft_reconfiguration_inbound: true
+        linked_prefixlist_in: default-only
+        linked_routemap_out: own-networks
+        bfd: true
+      - {address: "2001:db8:ffff::1", family: [ipv6], remote_as_mode: external, description: ISP IPv6}
+    prefixlists:                  # строки одного списка: общее name, свои seqnumber
+      - {name: default-only, seqnumber: 10, action: permit, network: 0.0.0.0/0}
+      - {name: own, seqnumber: 10, action: permit, network: 192.0.2.0/24}
+      - {name: own, seqnumber: 20, action: deny, network: 0.0.0.0/0 le 32}
+    aspaths:
+      - {number: 10, action: permit, as: "^$"}
+    routemaps:
+      - {name: own-networks, id: 10, action: permit, match: 10, match2: own, set: metric 50}
+    redistributions:
+      - {redistribute: static}
+  ospf:
+    enabled: true
+    routerid: 192.0.2.1
+    originate: true
+    areas:
+      - {id: 0.0.0.0}
+      - {id: 0.0.0.1, type: stub}
+    interfaces:
+      - {interfacename: opt1, area: 0.0.0.0, authtype: message-digest, authkey: {{ secrets.routing_password[:16] | tojson }}, bfd: true}
+      - {interfacename: lan, area: 0.0.0.1, passive: true}
+    redistributions:
+      - {redistribute: connected}
+  ospf6:
+    enabled: true
+    routerid: 192.0.2.1
+    areas:
+      - {id: 0.0.0.0}
+    interfaces:
+      - {interfacename: opt1, area: 0.0.0.0}
+  rip:
+    enabled: true
+    networks: [198.51.100.0/24]
+    redistribute: [connected]
+  bfd:
+    enabled: true
+    neighbors:
+      - {address: 203.0.113.1, description: ISP}
+  static:
+    enabled: true
+    routes:
+      - {network: 198.18.0.0/15, gateway: 198.51.100.254}
+
+# ======================================================================================= службы сети
+upnp:                             # os-upnp
+  enabled: true
+  enable_upnp: true
+  enable_natpmp: true
+  ext_iface: wan
+  iface_array: [lan]
+  permdefault: true               # запрещать всё, чего нет в acl
+  acl:                            # разрешение, внешние порты, адрес, внутренние порты
+    - allow 1024-65535 192.0.2.20/32 1024-65535
+
+mdns_repeater:                    # os-mdns-repeater
+  enabled: true
+  interfaces: [lan, opt2]
+
+igmp_proxy:                       # os-igmp-proxy, работает, если список не пуст
+  - {ifname: wan, type: upstream, address: [203.0.113.0/24]}
+  - {ifname: lan, type: downstream, threshold: 1}
+
+tayga:                            # os-tayga, NAT64
+  enabled: true
+  v4address: 192.0.0.8
+  v4destination: 192.0.0.9
+  v6address: 2001:db8:64::1
+  v6destination: 2001:db8:65::1
+  v6prefix: 64:ff9b::/96
+  v4pool: 100.64.0.0/24
+  static_mappings:
+    - {v4: 100.64.0.10, v6: "2001:db8:1::10", description: printer}
+
+isc_dhcp:                         # os-isc-dhcp, для новых систем лучше Kea или Dnsmasq
+  dhcp4:
+    lan:
+      enabled: true
+      range: {from: 192.0.2.50, to: 192.0.2.99}
+      dnsserver: [192.0.2.1]
+      domain: lan.example.com
+      defaultleasetime: 3600
+      maxleasetime: 86400
+      staticmap:
+        - {mac: "52:54:00:00:00:10", ipaddr: 192.0.2.10, hostname: desktop}
+      numberoptions:
+        - {number: 150, type: ip-address, value: 192.0.2.5}
+        - {number: 66, type: string, value: '"boot.example.com"'}
+    opt2:
+      enabled: true
+      range: {from: 192.0.2.140, to: 192.0.2.199}
+      pool:
+        - {range: {from: 192.0.2.200, to: 192.0.2.220}, denyunknown: true, description: Только известные}
+  dhcp6:
+    lan:
+      enabled: true
+      range: {from: "2001:db8:1::1000", to: "2001:db8:1::1fff"}
+      dnsserver: ["2001:db8:1::1"]
+      staticmap:
+        - {duid: "00:01:00:01:2c:3d:4e:5f:52:54:00:00:00:10", ipaddrv6: "2001:db8:1::10", hostname: desktop}
+
+ddclient:                         # os-ddclient, динамический DNS
+  enabled: true
+  daemon_delay: 300
+  accounts:
+    - service: cloudflare
+      username: token
+      password: {{ secrets.cloud_token | tojson }}
+      zone: example.com
+      hostnames: [fw.example.com]
+      checkip: if
+      interface: wan
+      description: Cloudflare
+    - service: custom
+      protocol: get
+      server: https://ddns.example.net/update?hostname=__HOSTNAME__&myip=__MYIP__
+      hostnames: [home.example.net]
+      checkip: web_icanhazip
+
+rfc2136:                          # os-rfc2136, обновление собственного сервера DNS
+  - interface: wan
+    host: fw.example.com
+    server: 192.0.2.53
+    keyname: fw-key
+    keyalgo: hmac-sha256
+    keydata: {{ secrets.rndc_secret | tojson }}
+    ttl: 300
+
+freeradius:                       # os-freeradius
+  enabled: true
+  vlanassign: true
+  log_authbadpass: false
+  users:
+    - {username: printer, password: {{ secrets.radius_secret | tojson }}, vlan: 30, description: Принтер}
+    - {username: roadwarrior, password: {{ secrets.vpn_password | tojson }}, ip: 192.0.2.77, linked_av_pair: [Session-Timeout]}
+  clients:
+    - {name: switch, ip: 192.0.2.5, secret: {{ secrets.radius_secret | tojson }}}
+  avpairs:
+    - {name: Session-Timeout, operator: "=", value: 3600}
+  eap:
+    default_eap_type: peap
+    default_eap_ttls_type: mschapv2
+    tls_min_version: 1.2
+    enable_client_cert: true
+    ca: [Example CA]
+    certificate: Web
+  proxy:
+    homeservers:
+      - {name: office-auth, type: auth, port: 1812, ipaddr: 198.51.100.61, secret: {{ secrets.radius_secret | tojson }}}
+      - {name: office-acct, type: acct, port: 1813, ipaddr: 198.51.100.61, secret: {{ secrets.radius_secret | tojson }}}
+    homeserverpools:
+      - {name: office-auth, homeservers: [office-auth]}
+      - {name: office-acct, homeservers: [office-acct]}
+    realms:
+      - {name: office.example.com, auth_pool: office-auth, acct_pool: office-acct}
+
+# ========================================================================================= VPN
+tailscale:                        # os-tailscale
+  enabled: true
+  accept_dns: false
+  subnets:
+    - {subnet: 192.0.2.0/25, description: LAN}
+  authentication:
+    pre_auth_key: {{ secrets.cloud_token | tojson }}
+
+zerotier:                         # os-zerotier
+  enabled: true
+  networks:
+    - {enabled: true, network_id: 8056c2e21c000001, description: Филиалы}
+
+netbird:                          # os-netbird
+  enabled: true
+  wireguard_port: 51830
+  authentication:
+    management_url: https://netbird.example.com:443
+    setup_key: 00000000-0000-0000-0000-000000000000
+
+tinc:                             # os-tinc
+  networks:
+    - name: office
+      hostname: fw
+      extaddress: [fw.example.com]
+      intaddress: 192.168.77.1/24
+      subnet: [192.0.2.0/25]
+      privkey: {{ secrets.tinc_private_key | tojson }}
+      pubkey: {{ secrets.tinc_public_key | tojson }}
+  hosts:
+    - network: office
+      hostname: branch
+      extaddress: [branch.example.com]
+      subnet: [192.168.88.0/24]
+      pubkey: {{ secrets.tinc_public_key | tojson }}
+
+openconnect:                      # os-openconnect, клиент AnyConnect и подобных
+  enabled: true
+  protocol: anyconnect
+  server: vpn.example.net
+  user: fw
+  password: {{ secrets.vpn_password | tojson }}
+
+cloudflared:                      # os-cloudflared
+  enabled: true
+  token: {{ secrets.cloud_token | tojson }}
+
+# ================================================================================ безопасность
+crowdsec:                         # os-crowdsec, все службы включены сразу после установки
+  agent_enabled: true
+  lapi_enabled: true
+  firewall_bouncer_enabled: true
+
+clamav:                           # os-clamav
+  enabled: true
+  fc_enabled: true                # без базы сигнатур clamd не запускается
+  urls:
+    - {name: extra, link: "https://signatures.example.com/extra.ndb"}
+
+maltrail:                         # os-maltrail
+  monitorinterface: [lan]
+  adminpassword: {{ secrets.maltrail_password | tojson }}    # в config.xml попадёт только хеш
+  sensor: {enabled: true}
+  server: {enabled: true, listenaddress: 192.0.2.1, addblocklistalias: true}
+
+wazuh_agent:                      # os-wazuh-agent
+  server_address: wazuh.example.com
+  agent_name: fw
+  auth:
+    password: {{ secrets.monitoring_password | tojson }}
+  active_response: {fw_alias_ignore: AdminHosts}
+
+tor:                              # os-tor
+  enabled: true
+  socks_listen_ip: [lan]
+  control_port_password: {{ secrets.tor_password | tojson }}
+  socks_policies:
+    - {type: v4, network: 192.0.2.0/25, action: accept}
+  hidden_services:
+    - {name: wiki}
+  hidden_service_acls:
+    - {hiddenservice: wiki, port: 80, target_host: 198.51.100.41, target_port: 8080}
+
+# ================================================================================== мониторинг
+telegraf:                         # os-telegraf
+  enabled: true
+  input: {pf: true, network: true, ping: true, ping_hosts: [203.0.113.1]}
+  output:
+    influx_v2_enable: true
+    influx_v2_url: https://influx.example.com:8086
+    influx_v2_token: {{ secrets.cloud_token | tojson }}
+    influx_v2_organization: example
+    influx_v2_bucket: firewall
+    prometheus_enable: true
+  keys:
+    - {name: site, value: head-office}
+
+node_exporter:                    # os-node_exporter
+  enabled: true
+  listenaddress: 192.0.2.1
+  cpu: true
+  exec: true
+  filesystem: true
+  loadavg: true
+  meminfo: true
+  netdev: true
+  time: true
+
+net_snmp:                         # os-net-snmp
+  enabled: true
+  syslocation: Server room
+  syscontact: admin@example.com
+  listen: [192.0.2.1]
+  users:                          # SNMPv3, без community
+    - {username: monitoring, password: {{ secrets.monitoring_password | tojson }}, enckey: {{ secrets.monitoring_password | tojson }}}
+
+netdata:                          # os-netdata
+  enabled: true
+  listen: 192.0.2.1
+
+redis:                            # os-redis, нужен ntopng и rspamd
+  enabled: true
+
+ntopng:                           # os-ntopng
+  enabled: true
+  interface: [lan]
+  httpsport: 3001
+  cert: Web
+
+lldpd:                            # os-lldpd
+  enabled: true
+  cdp: true
+
+zabbix_proxy:                     # os-zabbix8-proxy, os-zabbix74-proxy, os-zabbix7-proxy, os-zabbix6-proxy
+  enabled: true
+  server: zabbix.example.com
+  hostname: fw.example.com
+  listenport: 10051
+  listenip: [192.0.2.1]
+  encryption: true
+  encryptionidentity: fw
+  encryptionpsk: {{ secrets.zabbix_psk | tojson }}
+
+# ======================================================================================== почта
+postfix:                          # os-postfix, пересылка почты для внутренних серверов
+  enabled: true
+  myhostname: mx.example.com
+  mydomain: example.com
+  mynetworks: [127.0.0.0/8, 198.51.100.0/24]
+  certificate: Web
+  ca: Example CA
+  relayhost: "[smtp.example.net]:587"
+  smtpclient_security: encrypt
+  smtpauth_enabled: true
+  smtpauth_user: fw
+  smtpauth_password: {{ secrets.smtp_password | tojson }}
+  antispam: {enable_rspamd: true}
+  domains:
+    - {domainname: example.com, destination: "smtp:[198.51.100.51]"}
+  recipients:
+    - {address: example.com, action: OK}
+  senders:
+    - {address: spam.example.net, action: REJECT}
+  header_checks:
+    - {expression: "/^User-Agent:/ IGNORE", filter: WHILE_DELIVERING}
+
+rspamd:                           # os-rspamd
+  enabled: true
+  enable_redis_plugin: true
+  enable_bayes_autolearn: true
+  greylistscore: 4
+  headerscore: 6
+  subjectscore: 8
+  rejectscore: 15
+  rewritesubject: "[SPAM] %s"
+  rate_limit:
+    per_ip: {count: 100, time: 10, time_unit: m}
+  mx_check: {enabled: true}
+
+# ========================================================================== питание и резервные копии
+nut:                              # os-nut
+  enabled: true
+  name: ups
+  account:
+    admin_password: {{ secrets.ups_password | tojson }}
+    mon_password: {{ secrets.ups_password | tojson }}
+  usbhid: {enabled: true, args: [port=auto]}
+
+apcupsd:                          # os-apcupsd, вместо NUT для APC
+  enabled: true
+  ups_name: apc
+  ups_cable: ether
+  ups_type: snmp
+  device: 192.0.2.6:161:APC:public
+  netserver_port: 3551
+
+nextcloud_backup:                 # os-nextcloud-backup
+  enabled: true
+  url: https://cloud.example.com
+  user: fw
+  password: {{ secrets.backup_password | tojson }}
+  password_encryption: {{ secrets.backup_password | tojson }}
+
+sftp_backup:                      # os-sftp-backup
+  enabled: true
+  url: sftp://backup@backup.example.com//srv/backup/opnsense
+  privkey: {{ secrets.git_ssh_key | tojson }}
+  password: {{ secrets.backup_password | tojson }}    # шифрует копии

@@ -14,6 +14,8 @@ DOCS = Path(__file__).resolve().parent.parent / "docs"
 EXAMPLES = {
     "minimal": ("minimal_config.yaml.j2", {"ROOT_PASSWORD": "example"}),
     "full": ("full_config.yaml.j2", {}),
+    "plugins": ("plugins_config.yaml.j2", {}),
+    "plugins-required": ("../tests/plugins_required.yaml.j2", {}),
     "carp-1": ("examples/carp-pair/config.yaml.j2", {"NODE": "1"}),
     "carp-2": ("examples/carp-pair/config.yaml.j2", {"NODE": "2"}),
 }

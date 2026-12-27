@@ -9,6 +9,7 @@ from ..errors import Issue
 from ..layout import PLUGINS
 from ..reference import wireless_countries
 from ..values import parse_address, parse_network
+from . import plugin_advice
 from .wireless import COMMON
 
 # DER encoded object identifiers of certificate extensions, enough to tell whether they are present
@@ -17,6 +18,7 @@ _PURPOSES = {
     "server": bytes.fromhex("06082b06010505070301"),
     "client": bytes.fromhex("06082b06010505070302"),
 }
+_REMOTE_LISTS = "forward.acl.remoteACLs.blacklists.blacklist"
 _PEM_BLOCK = re.compile(rb"-----BEGIN [^-]*CERTIFICATE-----(.+?)-----END", re.DOTALL)
 
 
@@ -40,6 +42,7 @@ def check(document: Document) -> Iterator[Issue]:
             yield record.issue("enabled", "os-bind ignores this field and serves the record")
     if document["Legacy/Ntpd"].lists.get("servers") and document["Chrony/General"].on("enabled"):
         yield Issue(("chrony", "enabled"), "ntpd is enabled as well, remove 'ntpd.servers'")
+    yield from plugin_advice.check(document)
 
 
 def _own_name(document: Document) -> Iterator[Issue]:
@@ -57,6 +60,8 @@ def _own_name(document: Document) -> Iterator[Issue]:
 
 def _dhcp_names(document: Document) -> Iterator[Issue]:
     unbound = document["Unbound/Unbound"]
+    if "isc_dhcp" in document.sections:
+        return
     if unbound.on("general.enabled") and unbound.on("general.regdhcp"):
         message = (
             "only reads the leases of the ISC DHCP plugin; forward the domain to Dnsmasq or use "
@@ -138,6 +143,12 @@ def _blocklists(document: Document) -> Iterator[Issue]:
         if active and command not in jobs:
             message = f"the lists are never downloaded without a cron entry for '{command}'"
             yield Issue((section, "dnsbl"), message)
+    remote = [
+        entry for entry in document.items("Proxy/Proxy", _REMOTE_LISTS) if entry.on("enabled")
+    ]
+    if remote and "proxy fetchacls" not in jobs:
+        message = "the lists are never downloaded without a cron entry for 'proxy fetchacls'"
+        yield Issue(remote[0].location[:-1], message)
 
 
 def _uses_lists(settings: Item) -> bool:

@@ -1,0 +1,50 @@
+<model>
+    <mount>/dnsupdates</mount>
+    <description>Services: Dynamic DNS: RFC 2136 (os-rfc2136, src/www/services_rfc2136_edit.php)</description>
+    <items>
+        <dnsupdate type="ArrayField">
+            <enable type="BooleanField">
+                <Default>1</Default>
+            </enable>
+            <interface type="InterfaceField">
+                <Required>Y</Required>
+            </interface>
+            <host type="HostnameField">
+                <Required>Y</Required>
+                <IpAllowed>N</IpAllowed>
+                <FqdnWildcardAllowed>Y</FqdnWildcardAllowed>
+            </host>
+            <recordtype type="OptionField">
+                <OptionValues>
+                    <option value="A">A</option>
+                    <option value="AAAA">AAAA</option>
+                </OptionValues>
+            </recordtype>
+            <ttl type="IntegerField">
+                <Required>Y</Required>
+                <Default>60</Default>
+                <MinimumValue>1</MinimumValue>
+            </ttl>
+            <keyname type="StrictTextField">
+                <Required>Y</Required>
+            </keyname>
+            <keyalgo type="OptionField">
+                <OptionValues>
+                    <option value="hmac-md5">hmac-md5</option>
+                    <option value="hmac-sha1">hmac-sha1</option>
+                    <option value="hmac-sha224">hmac-sha224</option>
+                    <option value="hmac-sha256">hmac-sha256</option>
+                    <option value="hmac-sha384">hmac-sha384</option>
+                    <option value="hmac-sha512">hmac-sha512</option>
+                </OptionValues>
+            </keyalgo>
+            <keydata type="Base64Field">
+                <Required>Y</Required>
+            </keydata>
+            <server type="HostnameField"/>
+            <usetcp type="BooleanField"/>
+            <usepublicip type="BooleanField"/>
+            <descr type="DescriptionField"/>
+        </dnsupdate>
+    </items>
+</model>

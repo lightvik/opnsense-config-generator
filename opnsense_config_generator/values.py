@@ -67,6 +67,10 @@ def is_domain(text: str) -> bool:
     return _DOMAIN.fullmatch(text) is not None and not re.fullmatch(r"[0-9.]+", text)
 
 
+def is_url(text: str) -> bool:
+    return re.fullmatch(r"[a-z][a-z0-9+.-]*://[^\s/]+\S*", text, re.IGNORECASE) is not None
+
+
 def is_number(text: str, low: int, high: int) -> bool:
     """str.isdigit() would also accept digits like '²', which int() does not."""
     return text.isascii() and text.isdigit() and low <= int(text) <= high
@@ -91,6 +95,11 @@ def _translate(mask: str) -> re.Pattern[str]:
         body = body[:-1] + r"\Z"
     flags = re.IGNORECASE if "i" in modifiers else 0
     return re.compile(body, flags | (re.DOTALL if "s" in modifiers else 0))
+
+
+def contains_mask(mask: str, text: str) -> bool:
+    """Like preg_match(), which is content with a part of the value."""
+    return _translate(mask).search(text) is not None
 
 
 def matches_mask(mask: str, text: str) -> bool:

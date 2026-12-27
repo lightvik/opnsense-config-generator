@@ -25,6 +25,7 @@ context/
 
 !.github/**/*.yml
 !docs/**/*.yaml.j2
+!tests/*.yaml.j2
 !opnsense_config_generator/legacy_models/*.xml
 !opnsense_reference/**/*.xml
 docs/**/secrets.yaml

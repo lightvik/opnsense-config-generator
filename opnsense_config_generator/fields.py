@@ -18,6 +18,7 @@ from .values import (
     is_hostname,
     is_port,
     is_port_range,
+    is_url,
     matches_mask,
     parse_address,
     parse_network,
@@ -58,14 +59,14 @@ _ALWAYS_LISTS = {
 
 def separator(spec: FieldSpec) -> str:
     """Item separator of a list field, '' when the field holds a single value."""
-    if spec.flag("Repeat"):
+    if spec.flag("Repeat") or spec.flag("Numbered"):
         return "\n"
     if spec.type in _ALWAYS_LISTS:
         return _ALWAYS_LISTS[spec.type]
-    if spec.type in _SET_TYPES:
-        return (spec.text("FieldSeparator") or ",") if spec.flag("AsList") else ""
     if spec.text("Separator"):  # only used by legacy_models/
         return {"space": " ", "colon": ":", "newline": "\n"}[spec.text("Separator")]
+    if spec.type in _SET_TYPES:
+        return (spec.text("FieldSeparator") or ",") if spec.flag("AsList") else ""
     return "," if spec.flag("Multiple") else ""
 
 
@@ -83,6 +84,10 @@ def options(spec: FieldSpec) -> tuple[str, ...]:
             return option_list("wireless_domains")
         if action == "interface wlan regdomain country":
             return tuple(wireless_countries())
+    if spec.type == "DynDNS.ServiceField":  # which half applies depends on the backend
+        return tuple(sorted({*spec.options, *option_list("dyndns_services")}))
+    if spec.type == "DynDNS.CheckipField":
+        return tuple(dict.fromkeys((*spec.options, "if", "if6")))
     if spec.options:
         return tuple(spec.options)
     if spec.type == "Auth.PrivField":
@@ -195,6 +200,8 @@ def _string(spec: FieldSpec, text: str) -> str:
         raise ValueError("must not be longer than 255 bytes")
     if spec.text("Mask"):
         _mask(spec, text)
+    if spec.text("pattern") and not matches_mask(spec.text("pattern"), text):
+        raise ValueError(f"{text!r} has an invalid format")
     return text
 
 
@@ -224,7 +231,9 @@ def _number(spec: FieldSpec, text: str) -> str:
 def limits(spec: FieldSpec) -> tuple[str, str]:
     """Smallest and largest accepted number, '' where there is no limit."""
     first = "1" if spec.type == "AutoNumberField" else ""  # default of AutoNumberField.php
-    return spec.text("MinimumValue") or first, spec.text("MaximumValue")
+    # some plugins misspell the property; OPNsense ignores it, the service does not
+    low = spec.text("MinimumValue") or spec.text("minValue") or spec.text("minimum")
+    return low or first, spec.text("MaximumValue") or spec.text("maximum")
 
 
 def _limits(spec: FieldSpec, text: str, value: float) -> str:
@@ -344,7 +353,7 @@ def _csv_item(spec: FieldSpec, text: str) -> str:
 
 
 def _plugin(spec: FieldSpec, text: str) -> str:
-    if not re.fullmatch(r"os-[a-z0-9.+-]+", text):
+    if not re.fullmatch(r"os-[a-zA-Z0-9_.+-]+", text):
         raise ValueError(f"'{text}' is not a plugin package name such as 'os-bind'")
     return text
 
@@ -363,7 +372,7 @@ def _mac(spec: FieldSpec, text: str) -> str:
 
 
 def _url(spec: FieldSpec, text: str) -> str:
-    if not re.fullmatch(r"[a-z][a-z0-9+.-]*://[^\s/]+\S*", text, re.IGNORECASE):
+    if not is_url(text):
         raise ValueError(f"'{text}' is not a valid URL")
     return text
 
@@ -463,6 +472,12 @@ def _group_name(spec: FieldSpec, text: str) -> str:
     return text
 
 
+def _exit_node(spec: FieldSpec, text: str) -> str:
+    if parse_address(text) is None and not is_hostname(text):
+        raise ValueError(f"'{text}' is neither an IP address nor the name of a machine")
+    return text
+
+
 def _user_name(spec: FieldSpec, text: str) -> str:
     if len(text) > 320 or re.search(r"[^a-zA-Z0-9.\-_@+]", text):
         raise ValueError(f"'{text}' contains invalid characters")
@@ -554,6 +569,8 @@ _CHECKERS: dict[str, Checker] = {
     "Firewall.TosField": _option,
     "Firewall.SNatModeField": _option,
     "IPsec.IPsecProposalField": _option,
+    "DynDNS.ServiceField": _option,
+    "DynDNS.CheckipField": _option,
     "JsonKeyValueStoreField": _shell,
     "IntegerField": _integer,
     "IntegerListField": _integer,
@@ -601,6 +618,7 @@ _CHECKERS: dict[str, Checker] = {
     "Kea.KeaStaticRoutesField": _route_pairs,
     "Kea.KeaClasslessStaticRouteField": _classless_route,
     "OpenVPN.RemoteHostField": _remote_host,
+    "Tailscale.ExitNodeField": _exit_node,
 }
 
 # OPNsense/Firewall/FieldTypes/AliasNameField.php

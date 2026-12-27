@@ -1,0 +1,29 @@
+<model>
+    <mount>/igmpproxy</mount>
+    <description>Services: IGMP Proxy (os-igmp-proxy, src/www/services_igmpproxy_edit.php)</description>
+    <items>
+        <igmpentry type="ArrayField">
+            <ifname type="InterfaceField">
+                <Required>Y</Required>
+            </ifname>
+            <type type="OptionField">
+                <Required>Y</Required>
+                <OptionValues>
+                    <option value="upstream">upstream</option>
+                    <option value="downstream">downstream</option>
+                </OptionValues>
+            </type>
+            <threshold type="IntegerField">
+                <MinimumValue>1</MinimumValue>
+                <MaximumValue>255</MaximumValue>
+            </threshold>
+            <address type="NetworkField">
+                <AddressFamily>ipv4</AddressFamily>
+                <NetMaskRequired>Y</NetMaskRequired>
+                <WildcardEnabled>N</WildcardEnabled>
+                <Separator>space</Separator>
+            </address>
+            <descr type="DescriptionField"/>
+        </igmpentry>
+    </items>
+</model>

@@ -7,9 +7,16 @@ from lxml import etree
 
 from opnsense_config_generator import fields
 from opnsense_config_generator.layout import MOVED, PLUGINS, RULES, SECTIONS
-from opnsense_config_generator.reference import NodeSpec, load_model, reference_version
+from opnsense_config_generator.reference import FieldSpec, NodeSpec, load_model, reference_version
 from opnsense_config_generator.references import HANDLERS
-from opnsense_config_generator.schema import Branch, Leaf, Listing, Node, yaml_tree
+from opnsense_config_generator.schema import (
+    Branch,
+    Leaf,
+    Listing,
+    Node,
+    adjusted_model,
+    yaml_tree,
+)
 from opnsense_config_generator.version import OPNSENSE_VERSION, TOOL_VERSION
 
 from .model_check import MODELS, ROOT
@@ -35,10 +42,20 @@ def _leaves(node: Node) -> list[Leaf]:
 
 def test_every_field_type_is_validated() -> None:
     known = {*fields._CHECKERS, *HANDLERS, "BooleanField", "PresenceField", "JsonField"}
-    known |= {"PasswordField", "ConfigdActionsField"}  # any text; checked by the test bench
+    # any text; the commands are checked by the test bench
+    known |= {"PasswordField", "Sha256PasswordField", "ConfigdActionsField"}
     unknown = {leaf.spec.type for leaf in _leaves(yaml_tree())} - known
     # list types whose items are described elsewhere
     assert unknown <= {"Interfaces.Dhcp4RequestOptionsField", "Interfaces.Dhcp6RequestOptionsField"}
+
+
+def test_defaults_are_valid() -> None:
+    """Some models of OPNsense have a default that OPNsense itself refuses."""
+    for leaf in _leaves(yaml_tree()):
+        if leaf.spec.default and leaf.spec.type not in HANDLERS:
+            split = fields.separator(leaf.spec)
+            default = leaf.spec.default.split(split) if split else leaf.spec.default
+            assert fields.parse(leaf.spec, default) == leaf.spec.default
 
 
 def test_moved_keys_do_not_exist_any_more() -> None:
@@ -58,6 +75,14 @@ def test_moved_keys_do_not_exist_any_more() -> None:
 
 def test_plugin_sections_exist() -> None:
     assert set(PLUGINS) <= set(yaml_tree().children)
+
+
+def test_plugin_packages_can_be_installed() -> None:
+    """Every section needs its package in system.firmware.plugins."""
+    spec = adjusted_model("Core/Firmware").children["plugins"]
+    assert isinstance(spec, FieldSpec)
+    packages = [name for names in PLUGINS.values() for name in names]
+    assert fields.parse(spec, packages) == ",".join(packages)
 
 
 def test_versions_agree() -> None:

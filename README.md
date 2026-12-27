@@ -95,7 +95,8 @@ opnsense-config-generator render
 | Файл | Что в нём |
 |------|-----------|
 | [`docs/minimal_config.yaml.j2`](docs/minimal_config.yaml.j2) | заготовка: WAN, LAN, DHCP, DNS |
-| [`docs/full_config.yaml.j2`](docs/full_config.yaml.j2) | все разделы с примерами и пояснениями |
+| [`docs/full_config.yaml.j2`](docs/full_config.yaml.j2) | сама система и частые плагины: все разделы с пояснениями |
+| [`docs/plugins_config.yaml.j2`](docs/plugins_config.yaml.j2) | остальные плагины, каждый со своим примером |
 | [`docs/examples/carp-pair`](docs/examples/carp-pair/README.md) | пара с CARP, BIND, OpenVPN и синхронизацией |
 | [`docs/reference.md`](docs/reference.md) | все ключи с типами и значениями по умолчанию |
 | [`docs/migration.md`](docs/migration.md) | переход с версии 1.x |
@@ -148,6 +149,11 @@ prv: {{ secrets.server_key | tojson }}
 - **dnscrypt-proxy при первом запуске нужен интернет**: он скачивает списки серверов. Без них служба
   завершается, и внешние имена не разрешаются, если DNS идёт через неё. Когда связь появится,
   запустите её: **System → Diagnostics → Services**.
+- **Некоторым плагинам после импорта нужно действие**, генератор напомнит о нём. ZeroTier подключается к
+  сети командой `configctl zerotier join <сеть>`, NetBird кнопкой **Connect** в веб-интерфейсе, ClamAV
+  запускается после первой загрузки баз: `configctl clamav start`.
+- **HAProxy, который уже работал до импорта,** продолжит со старыми настройками, пока не нажать
+  **Apply** в его разделе. На новой системе он запускается сам.
 - **Wi-Fi**: одна запись `wireless` это одна сеть адаптера. В `interfaces` указывается её `cloneif`,
   например `ath0_wlan1`, а не сам адаптер. Канал, страну и мощность OPNsense берёт из записи с
   `use_common: true`, она нужна ровно одна на адаптер. WPA3 в OPNsense нет. На настоящей карте раздел
@@ -179,21 +185,44 @@ prv: {{ secrets.server_key | tojson }}
 | `kea`, `dhcrelay` | DHCP |
 | `ntpd` | время |
 | `openvpn`, `ipsec`, `wireguard` | VPN |
-| **Плагины** | |
+| **Плагины: прокси и веб** | |
+| `haproxy`, `caddy`, `nginx` | обратные прокси (`os-haproxy`, `os-caddy`, `os-nginx`) |
+| `squid`, `c_icap` | прокси для клиентов и его проверка на вирусы (`os-squid`, `os-c-icap`) |
+| `relayd`, `stunnel` | балансировка (`os-relayd`), TLS для чужих служб (`os-stunnel`) |
 | `acme_client` | сертификаты Let's Encrypt (`os-acme-client`) |
-| `bind` | BIND (`os-bind`) |
-| `chrony` | Chrony (`os-chrony`) |
-| `dnscrypt_proxy` | dnscrypt-proxy (`os-dnscrypt-proxy`) |
-| `git_backup` | копия настроек в git (`os-git-backup`) |
+| **Плагины: сеть** | |
+| `frr` | BGP, OSPF, RIP, BFD, статические маршруты (`os-frr`) |
+| `isc_dhcp` | DHCP и DHCPv6 от ISC (`os-isc-dhcp`) |
+| `upnp`, `mdns_repeater`, `igmp_proxy` | UPnP и NAT-PMP, mDNS, IGMP (`os-upnp`, `os-mdns-repeater`, `os-igmp-proxy`) |
+| `tayga` | NAT64 (`os-tayga`) |
+| `ddclient`, `rfc2136` | динамический DNS (`os-ddclient`, `os-rfc2136`) |
+| `bind`, `dnscrypt_proxy` | DNS (`os-bind`, `os-dnscrypt-proxy`) |
+| `chrony` | время (`os-chrony`) |
+| **Плагины: VPN и вход** | |
+| `tailscale`, `zerotier`, `netbird` | готовые частные сети (`os-tailscale`, `os-zerotier`, `os-netbird`) |
+| `tinc`, `openconnect`, `cloudflared` | Tinc, клиент OpenConnect, туннель Cloudflare (`os-tinc`, `os-openconnect`, `os-cloudflared`) |
+| `freeradius` | сервер RADIUS (`os-freeradius`) |
+| **Плагины: безопасность** | |
+| `crowdsec`, `maltrail`, `wazuh_agent` | обнаружение атак (`os-crowdsec`, `os-maltrail`, `os-wazuh-agent`) |
+| `clamav`, `tor` | антивирус (`os-clamav`), Tor (`os-tor`) |
+| **Плагины: наблюдение** | |
+| `telegraf`, `node_exporter`, `netdata`, `ntopng` | сбор метрик (`os-telegraf`, `os-node_exporter`, `os-netdata`, `os-ntopng`) |
+| `zabbix_agent`, `zabbix_proxy` | Zabbix (`os-zabbix8-agent`, `os-zabbix8-proxy` и прежние версии `74`, `7`, `6`) |
+| `net_snmp`, `lldpd` | SNMP (`os-net-snmp`), LLDP (`os-lldpd`) |
+| **Плагины: почта, питание, прочее** | |
+| `postfix`, `rspamd`, `redis` | почтовый шлюз, антиспам и его хранилище (`os-postfix`, `os-rspamd`, `os-redis`) |
+| `nut`, `apcupsd` | источники бесперебойного питания (`os-nut`, `os-apcupsd`) |
+| `git_backup`, `nextcloud_backup`, `sftp_backup` | копия настроек (`os-git-backup`, `os-nextcloud-backup`, `os-sftp-backup`) |
 | `qemu_guest_agent` | агент QEMU (`os-qemu-guest-agent`) |
-| `zabbix_agent` | агент Zabbix (`os-zabbix8-agent`, `74`, `7`, `6`) |
 
-Другие плагины генератор пока не настраивает.
+Другие плагины генератор пока не настраивает. Копии настроек по почте (`os-mail-backup`) не
+поддерживаются намеренно: пакета нет в репозитории OPNsense 26.7, а установленный вручную плагин
+останавливает на ней планировщик `cron`.
 
 ## Версии
 
 Тег релиза содержит обе версии: `opnsense-<версия OPNsense>_v<версия инструмента>`, например
-`opnsense-26.7.11_v2.0.0`. Для другой версии OPNsense берите образ Docker с её тегом: разделы и поля
+`opnsense-26.7.11_v2.1.0`. Для другой версии OPNsense берите образ Docker с её тегом: разделы и поля
 меняются даже между исправительными выпусками.
 
 ## Разработка

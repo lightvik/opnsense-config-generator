@@ -1,0 +1,362 @@
+<model>
+    <mount>/dhcpd</mount>
+    <description>Services: ISC DHCPv4 (os-isc-dhcp, src/www/services_dhcp.php, services_dhcp_edit.php)</description>
+    <items>
+        <interface type="KeyedField">
+            <enable type="BooleanField"/>
+            <range>
+                <from type="AddressField">
+                    <Required>Y</Required>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <WildcardEnabled>N</WildcardEnabled>
+                </from>
+                <to type="AddressField">
+                    <Required>Y</Required>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <WildcardEnabled>N</WildcardEnabled>
+                </to>
+            </range>
+            <gateway type="InterfaceAddressField">
+                <AddressFamily>ipv4</AddressFamily>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+                <OptionValues>
+                    <option value="none">none</option>
+                </OptionValues>
+            </gateway>
+            <domain type="HostnameField">
+                <IpAllowed>N</IpAllowed>
+            </domain>
+            <domainsearchlist type="HostnameField">
+                <IpAllowed>N</IpAllowed>
+                <Separator>space</Separator>
+            </domainsearchlist>
+            <dnsserver type="AddressField">
+                <Repeat>Y</Repeat>
+                <AddressFamily>ipv4</AddressFamily>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+            </dnsserver>
+            <ntpserver type="AddressField">
+                <Repeat>Y</Repeat>
+                <AddressFamily>ipv4</AddressFamily>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+            </ntpserver>
+            <winsserver type="AddressField">
+                <Repeat>Y</Repeat>
+                <AddressFamily>ipv4</AddressFamily>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+            </winsserver>
+            <defaultleasetime type="IntegerField">
+                <MinimumValue>60</MinimumValue>
+            </defaultleasetime>
+            <maxleasetime type="IntegerField">
+                <MinimumValue>60</MinimumValue>
+            </maxleasetime>
+            <interface_mtu type="IntegerField">
+                <MinimumValue>68</MinimumValue>
+                <MaximumValue>65535</MaximumValue>
+            </interface_mtu>
+            <denyunknown type="BooleanField"/>
+            <ignoreuids type="BooleanField"/>
+            <mac_allow type="CSVListField">
+                <Mask>/^[0-9a-f]{2}(:[0-9a-f]{2}){1,5}$/i</Mask>
+                <MaskPerItem>Y</MaskPerItem>
+            </mac_allow>
+            <mac_deny type="CSVListField">
+                <Mask>/^[0-9a-f]{2}(:[0-9a-f]{2}){1,5}$/i</Mask>
+                <MaskPerItem>Y</MaskPerItem>
+            </mac_deny>
+            <ddnsupdate type="BooleanField"/>
+            <ddnsdomain type="HostnameField">
+                <IpAllowed>N</IpAllowed>
+            </ddnsdomain>
+            <ddnsdomainprimary type="AddressField">
+                <AddressFamily>ipv4</AddressFamily>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+            </ddnsdomainprimary>
+            <ddnsdomainkeyname type="StrictTextField"/>
+            <ddnsdomainkey type="Base64Field"/>
+            <ddnsdomainalgorithm type="OptionField">
+                <OptionValues>
+                    <option value="hmac-md5">hmac-md5</option>
+                    <option value="hmac-sha512">hmac-sha512</option>
+                </OptionValues>
+            </ddnsdomainalgorithm>
+            <tftp type="StrictTextField">
+                <Mask>/^[^"]*$/</Mask>
+            </tftp>
+            <bootfilename type="TextField">
+                <Mask>/^[^"]*$/</Mask>
+            </bootfilename>
+            <ldap type="TextField">
+                <Mask>/^[^"]*$/</Mask>
+            </ldap>
+            <netboot type="BooleanField"/>
+            <nextserver type="AddressField">
+                <AddressFamily>ipv4</AddressFamily>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+            </nextserver>
+            <filename type="TextField">
+                <Mask>/^[^"]*$/</Mask>
+            </filename>
+            <rootpath type="TextField">
+                <Mask>/^[^"]*$/</Mask>
+            </rootpath>
+            <staticarp type="BooleanField"/>
+            <failover_peerip type="AddressField">
+                <AddressFamily>ipv4</AddressFamily>
+                <NetMaskAllowed>N</NetMaskAllowed>
+                <WildcardEnabled>N</WildcardEnabled>
+            </failover_peerip>
+            <failover_split type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+                <MaximumValue>256</MaximumValue>
+            </failover_split>
+            <minsecs type="IntegerField">
+                <MinimumValue>0</MinimumValue>
+                <MaximumValue>255</MaximumValue>
+            </minsecs>
+            <filename32 type="TextField">
+                <Mask>/^[^"]*$/</Mask>
+            </filename32>
+            <filename64 type="TextField">
+                <Mask>/^[^"]*$/</Mask>
+            </filename64>
+            <filename32arm type="TextField">
+                <Mask>/^[^"]*$/</Mask>
+            </filename32arm>
+            <filename64arm type="TextField">
+                <Mask>/^[^"]*$/</Mask>
+            </filename64arm>
+            <filenameipxe type="TextField">
+                <Mask>/^[^"]*$/</Mask>
+            </filenameipxe>
+            <wpad type="BooleanField"/>
+            <omapi type="BooleanField"/>
+            <omapiport type="PortField"/>
+            <omapialgorithm type="OptionField">
+                <OptionValues>
+                    <option value="hmac-md5">hmac-md5</option>
+                    <option value="hmac-sha1">hmac-sha1</option>
+                    <option value="hmac-sha224">hmac-sha224</option>
+                    <option value="hmac-sha256">hmac-sha256</option>
+                    <option value="hmac-sha384">hmac-sha384</option>
+                    <option value="hmac-sha512">hmac-sha512</option>
+                </OptionValues>
+            </omapialgorithm>
+            <omapikey type="Base64Field"/>
+            <numberoptions>
+                <item type="ArrayField">
+                    <number type="IntegerField">
+                        <Required>Y</Required>
+                        <MinimumValue>1</MinimumValue>
+                        <MaximumValue>254</MaximumValue>
+                    </number>
+                    <type type="OptionField">
+                        <OptionValues>
+                            <option value="text">text</option>
+                            <option value="string">string</option>
+                            <option value="boolean">boolean</option>
+                            <option value="unsigned integer 8">unsigned integer 8</option>
+                            <option value="unsigned integer 16">unsigned integer 16</option>
+                            <option value="unsigned integer 32">unsigned integer 32</option>
+                            <option value="signed integer 8">signed integer 8</option>
+                            <option value="signed integer 16">signed integer 16</option>
+                            <option value="signed integer 32">signed integer 32</option>
+                            <option value="ip-address">ip-address</option>
+                        </OptionValues>
+                    </type>
+                    <value type="TextField">
+                        <Required>Y</Required>
+                        <AllowNewlines>N</AllowNewlines>
+                    </value>
+                </item>
+            </numberoptions>
+            <pool type="ArrayField">
+                <descr type="DescriptionField"/>
+                <range>
+                    <from type="AddressField">
+                        <Required>Y</Required>
+                        <AddressFamily>ipv4</AddressFamily>
+                        <NetMaskAllowed>N</NetMaskAllowed>
+                        <WildcardEnabled>N</WildcardEnabled>
+                    </from>
+                    <to type="AddressField">
+                        <Required>Y</Required>
+                        <AddressFamily>ipv4</AddressFamily>
+                        <NetMaskAllowed>N</NetMaskAllowed>
+                        <WildcardEnabled>N</WildcardEnabled>
+                    </to>
+                </range>
+                <gateway type="InterfaceAddressField">
+                    <AddressFamily>ipv4</AddressFamily>
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <WildcardEnabled>N</WildcardEnabled>
+                    <OptionValues>
+                        <option value="none">none</option>
+                    </OptionValues>
+                </gateway>
+                <domain type="HostnameField">
+                    <IpAllowed>N</IpAllowed>
+                </domain>
+                <domainsearchlist type="HostnameField">
+                    <IpAllowed>N</IpAllowed>
+                    <Separator>space</Separator>
+                </domainsearchlist>
+                <dnsserver type="AddressField">
+                    <Repeat>Y</Repeat>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <WildcardEnabled>N</WildcardEnabled>
+                </dnsserver>
+                <ntpserver type="AddressField">
+                    <Repeat>Y</Repeat>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <WildcardEnabled>N</WildcardEnabled>
+                </ntpserver>
+                <winsserver type="AddressField">
+                    <Repeat>Y</Repeat>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <WildcardEnabled>N</WildcardEnabled>
+                </winsserver>
+                <defaultleasetime type="IntegerField">
+                    <MinimumValue>60</MinimumValue>
+                </defaultleasetime>
+                <maxleasetime type="IntegerField">
+                    <MinimumValue>60</MinimumValue>
+                </maxleasetime>
+                <interface_mtu type="IntegerField">
+                    <MinimumValue>68</MinimumValue>
+                    <MaximumValue>65535</MaximumValue>
+                </interface_mtu>
+                <denyunknown type="BooleanField"/>
+                <ignoreuids type="BooleanField"/>
+                <mac_allow type="CSVListField">
+                    <Mask>/^[0-9a-f]{2}(:[0-9a-f]{2}){1,5}$/i</Mask>
+                    <MaskPerItem>Y</MaskPerItem>
+                </mac_allow>
+                <mac_deny type="CSVListField">
+                    <Mask>/^[0-9a-f]{2}(:[0-9a-f]{2}){1,5}$/i</Mask>
+                    <MaskPerItem>Y</MaskPerItem>
+                </mac_deny>
+                <ddnsupdate type="BooleanField"/>
+                <ddnsdomain type="HostnameField">
+                    <IpAllowed>N</IpAllowed>
+                </ddnsdomain>
+                <ddnsdomainprimary type="AddressField">
+                    <AddressFamily>ipv4</AddressFamily>
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <WildcardEnabled>N</WildcardEnabled>
+                </ddnsdomainprimary>
+                <ddnsdomainkeyname type="StrictTextField"/>
+                <ddnsdomainkey type="Base64Field"/>
+                <ddnsdomainalgorithm type="OptionField">
+                    <OptionValues>
+                        <option value="hmac-md5">hmac-md5</option>
+                        <option value="hmac-sha512">hmac-sha512</option>
+                    </OptionValues>
+                </ddnsdomainalgorithm>
+                <tftp type="StrictTextField">
+                    <Mask>/^[^"]*$/</Mask>
+                </tftp>
+                <bootfilename type="TextField">
+                    <Mask>/^[^"]*$/</Mask>
+                </bootfilename>
+                <ldap type="TextField">
+                    <Mask>/^[^"]*$/</Mask>
+                </ldap>
+                <netboot type="BooleanField"/>
+                <nextserver type="AddressField">
+                    <AddressFamily>ipv4</AddressFamily>
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <WildcardEnabled>N</WildcardEnabled>
+                </nextserver>
+                <filename type="TextField">
+                    <Mask>/^[^"]*$/</Mask>
+                </filename>
+                <rootpath type="TextField">
+                    <Mask>/^[^"]*$/</Mask>
+                </rootpath>
+            </pool>
+            <staticmap type="ArrayField">
+                <mac type="MacAddressField"/>
+                <cid type="TextField">
+                    <Mask>/^[^"]*$/</Mask>
+                </cid>
+                <ipaddr type="AddressField">
+                    <AddressFamily>ipv4</AddressFamily>
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <WildcardEnabled>N</WildcardEnabled>
+                </ipaddr>
+                <hostname type="StrictTextField">
+                    <Mask>/^[a-z0-9_]([a-z0-9_-]*[a-z0-9_])?$/i</Mask>
+                </hostname>
+                <descr type="DescriptionField"/>
+                <filename type="TextField">
+                    <Mask>/^[^"]*$/</Mask>
+                </filename>
+                <rootpath type="TextField">
+                    <Mask>/^[^"]*$/</Mask>
+                </rootpath>
+                <arp_table_static_entry type="BooleanField"/>
+                <gateway type="InterfaceAddressField">
+                    <AddressFamily>ipv4</AddressFamily>
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <WildcardEnabled>N</WildcardEnabled>
+                    <OptionValues>
+                        <option value="none">none</option>
+                    </OptionValues>
+                </gateway>
+                <domain type="HostnameField">
+                    <IpAllowed>N</IpAllowed>
+                </domain>
+                <domainsearchlist type="HostnameField">
+                    <IpAllowed>N</IpAllowed>
+                    <Separator>space</Separator>
+                </domainsearchlist>
+                <dnsserver type="AddressField">
+                    <Repeat>Y</Repeat>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <WildcardEnabled>N</WildcardEnabled>
+                </dnsserver>
+                <ntpserver type="AddressField">
+                    <Repeat>Y</Repeat>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <WildcardEnabled>N</WildcardEnabled>
+                </ntpserver>
+                <winsserver type="AddressField">
+                    <Repeat>Y</Repeat>
+                    <AddressFamily>ipv4</AddressFamily>
+                    <NetMaskAllowed>N</NetMaskAllowed>
+                    <WildcardEnabled>N</WildcardEnabled>
+                </winsserver>
+                <defaultleasetime type="IntegerField">
+                    <MinimumValue>60</MinimumValue>
+                </defaultleasetime>
+                <maxleasetime type="IntegerField">
+                    <MinimumValue>60</MinimumValue>
+                </maxleasetime>
+                <ddnsdomain type="HostnameField">
+                    <IpAllowed>N</IpAllowed>
+                </ddnsdomain>
+                <tftp type="StrictTextField">
+                    <Mask>/^[^"]*$/</Mask>
+                </tftp>
+                <bootfilename type="TextField">
+                    <Mask>/^[^"]*$/</Mask>
+                </bootfilename>
+            </staticmap>
+        </interface>
+    </items>
+</model>

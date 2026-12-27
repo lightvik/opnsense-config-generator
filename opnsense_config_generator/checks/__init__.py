@@ -1,7 +1,8 @@
 """Rules that involve more than one field.
 
 They follow the performValidation() methods of the OPNsense models: whatever OPNsense would refuse
-to save is an error here. advice.py adds warnings for combinations that are valid but do nothing.
+to save is an error here, and so is a gap that keeps the service of a plugin from starting.
+advice.py adds warnings for combinations that are valid but do nothing.
 """
 
 from collections.abc import Callable, Iterator
@@ -14,7 +15,11 @@ from . import (
     dhcp,
     dns,
     firewall,
+    frr,
     interfaces,
+    isc_dhcp,
+    plugins,
+    proxies,
     routing,
     services,
     system,
@@ -30,11 +35,15 @@ CHECKS: tuple[Check, ...] = (
     interfaces.check,
     wireless.check,
     routing.check,
+    frr.check,
     firewall.check,
     dns.check,
     dhcp.check,
+    isc_dhcp.check,
     vpn.check,
     services.check,
+    proxies.check,
+    plugins.check,
 )
 
 

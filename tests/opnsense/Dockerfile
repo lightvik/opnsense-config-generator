@@ -1,6 +1,7 @@
 # Модели OPNsense без самой OPNsense: штатные run_migrations.php и run_validations.php
 # запускаются на обычном PHP, configd и Phalcon заменены заглушками из stubs.php. Шаблоны configd
-# рендерит родной движок, а результат проверяют сами службы (BIND, Unbound, hostapd, wpa_supplicant).
+# рендерит родной движок, а результат проверяют сами службы: BIND, Unbound, hostapd, wpa_supplicant и
+# те программы плагинов, которые есть в Debian (services.py).
 #
 #   docker build -t opnsense-stand --build-arg "OPNSENSE_VERSION=$(cat opnsense_reference/VERSION)" \
 #       tests/opnsense
@@ -12,9 +13,11 @@ RUN apt-get update && \
     apt-get install -y --no-install-recommends ca-certificates curl \
         php-cli php-curl php-mbstring php-xml \
         python3 python3-jinja2 python3-netaddr python3-dnspython bind9-utils dns-root-data unbound \
-        python3-ujson hostapd wpasupplicant && \
-    groupadd wheel && ln -s /bin/true /sbin/ifconfig && \
-    rm -rf /var/lib/apt/lists/*
+        python3-ujson hostapd wpasupplicant \
+        freeradius freeradius-ldap frr haproxy isc-dhcp-server nginx postfix rspamd squid-openssl \
+        stunnel4 tor libnginx-mod-http-brotli-filter libnginx-mod-http-headers-more-filter \
+        libnginx-mod-http-js libnginx-mod-stream python3-requests python3-yaml && \
+    groupadd wheel && rm -rf /var/lib/apt/lists/*
 
 ARG OPNSENSE_VERSION
 RUN set -eu; \
@@ -30,13 +33,22 @@ RUN set -eu; \
         -o /etc/regdomain.xml; \
     cp -r /src/core/src/etc /src/core/src/opnsense /src/core/src/www /usr/local/; \
     cp -r /src/core/contrib /usr/local/opnsense/contrib; \
-    for plugin in dns/bind dns/dnscrypt-proxy emulators/qemu-guest-agent net-mgmt/zabbix-agent \
-        net/chrony security/acme-client sysutils/git-backup; do \
-        cp -r "/src/plugins/${plugin}/src/." /usr/local/; \
+    for plugin in databases/redis dns/bind dns/ddclient dns/dnscrypt-proxy dns/rfc2136 \
+        emulators/qemu-guest-agent mail/postfix mail/rspamd net-mgmt/lldpd net-mgmt/net-snmp \
+        net-mgmt/netdata net-mgmt/telegraf net-mgmt/zabbix-agent net-mgmt/zabbix-proxy \
+        net/chrony net/cloudflared net/freeradius net/frr net/haproxy net/igmp-proxy \
+        net/isc-dhcp net/mdns-repeater net/ntopng net/relayd net/tayga net/upnp net/zerotier \
+        security/acme-client security/clamav security/crowdsec security/maltrail \
+        security/netbird security/openconnect security/stunnel security/tailscale security/tinc \
+        security/tor security/wazuh-agent sysutils/apcupsd sysutils/git-backup \
+        sysutils/nextcloud-backup sysutils/node_exporter sysutils/nut \
+        sysutils/sftp-backup www/c-icap www/caddy www/nginx www/squid; do \
+        mkdir -p "/plugins/${plugin#*/}"; \
+        cp -r "/src/plugins/${plugin}/src/." "/plugins/${plugin#*/}/"; \
     done; \
-    find /usr/local/opnsense/service/templates -name '*.in' \
+    find /usr/local/opnsense/service/templates /plugins -path '*/service/templates/*.in' \
         -exec sh -c 'mv "$1" "${1%.in}"' _ {} \;; \
-    find /usr/local/opnsense/service/templates -name '*.link' \
+    find /usr/local/opnsense/service/templates /plugins -path '*/service/templates/*.link' \
         -exec sh -c 'ln -s "$(cat "$1")" "${1%.link}"' _ {} \;; \
     mkdir -p /etc/rc.conf.d /var/etc /var/unbound /usr/local/etc/namedb/working \
         /usr/local/etc/namedb/primary /usr/local/etc/namedb/named.conf.d; \
@@ -46,6 +58,6 @@ RUN set -eu; \
     cp /usr/share/dns/root.hints /usr/local/etc/namedb/named.root; \
     rm -rf /src
 
-COPY stubs.php changes.php wireless.php services.py check.sh /stand/
-RUN chmod +x /stand/check.sh
+COPY stubs.php changes.php legacy.php ifconfig.py services.py freebsd.sh check.sh /stand/
+RUN chmod +x /stand/check.sh && sh /stand/freebsd.sh
 ENTRYPOINT ["/stand/check.sh"]

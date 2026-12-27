@@ -1,0 +1,37 @@
+<model>
+    <mount>//OPNsense/netsnmp/general</mount>
+    <description>Netsnmp configuration</description>
+    <version>1.0.7</version>
+    <items>
+        <enabled type="BooleanField">
+            <Default>0</Default>
+            <Required>Y</Required>
+        </enabled>
+        <community type="StrictTextField"/>
+        <syslocation type="StrictTextField">
+            <AllowSpaces>Y</AllowSpaces>
+        </syslocation>
+        <syscontact type="StrictTextField">
+            <AllowSpaces>Y</AllowSpaces>
+        </syscontact>
+        <l3visibility type="BooleanField">
+            <Default>0</Default>
+            <Required>Y</Required>
+        </l3visibility>
+        <versionoid type="BooleanField">
+            <Default>0</Default>
+            <Required>Y</Required>
+        </versionoid>
+        <enableagentx type="BooleanField">
+            <Default>0</Default>
+            <Required>Y</Required>
+        </enableagentx>
+        <enableobservium type="BooleanField">
+            <Default>0</Default>
+            <Required>Y</Required>
+        </enableobservium>
+        <listen type="NetworkField">
+            <AsList>Y</AsList>
+        </listen>
+    </items>
+</model>

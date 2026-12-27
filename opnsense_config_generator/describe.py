@@ -34,6 +34,7 @@ _KINDS = {
     "WepKeyField": "WEP key",
     "UuidField": "UUID",
     "PasswordField": "password or its hash",
+    "Sha256PasswordField": "password or its SHA-256 hash",
     "PluginListField": "package name",
     "JsonField": "any mapping",
     "Auth.StoreB64Field": "OpenSSH public key",
@@ -74,6 +75,7 @@ _KINDS = {
     "Kea.KeaPoolsField": "range or network",
     "Kea.KeaOptionDataField": "depends on the encoding",
     "Radvd.VipLinkLocalField": "address of a virtual IP",
+    "Tailscale.ExitNodeField": "address of the exit node",
 }
 _FILES = {
     "Auth.PrivField": "privileges",
@@ -150,7 +152,8 @@ def _kind(leaf: Leaf) -> str:
 
 def _choices(spec: FieldSpec) -> str:
     if spec.type == "InterfaceAddressField":
-        return " | ".join(("address/prefix", *spec.options))
+        address = "address/prefix" if spec.flag("NetMaskAllowed", True) else "address"
+        return " | ".join((address, *spec.options))
     if "list dhcp_options" in spec.text("ConfigdPopulateAct"):
         return "DHCP option number"
     if spec.text("ConfigdPopulateAct") == "interface wlan regdomain country":
@@ -172,7 +175,7 @@ def _special(spec: FieldSpec) -> str:
     if spec.type in ("PortField", "Firewall.PortMappedField"):
         kind = "port, range" if spec.flag("EnableRanges") else "port"
         return f"{kind} or alias" if spec.flag("EnableAlias") else kind
-    if spec.type == "ModelRelationField":
+    if spec.type in ("ModelRelationField", "Quagga.GroupedModelRelationField"):
         relations = spec.props["Model"]
         assert isinstance(relations, dict)
         targets = [

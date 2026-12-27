@@ -48,7 +48,7 @@ def test_models_of_core_and_plugins_are_collected() -> None:
         "src/opnsense/mvc/app/models/OPNsense/Core/other.xml": b"<menu/>",
     }
     plugins = _plugins() | {
-        "net/frr/src/opnsense/mvc/app/models/OPNsense/Quagga/General.xml": MODEL,
+        "net/none/src/opnsense/mvc/app/models/OPNsense/None/General.xml": MODEL,
     }
     names = sync.collect_models(core, plugins)
     assert set(names) == {
@@ -58,7 +58,7 @@ def test_models_of_core_and_plugins_are_collected() -> None:
 
 
 def test_missing_plugin_is_an_error() -> None:
-    with pytest.raises(sync.SyncError, match="no models found for plugin dns/bind"):
+    with pytest.raises(sync.SyncError, match="no models found for plugin databases/redis"):
         sync.collect_models({}, {})
 
 

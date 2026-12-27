@@ -25,6 +25,7 @@ class Constraint:
     message: str
     fields: tuple[str, ...] = ()
     check: str = ""
+    operator: str = ""
     ignore_case: bool = False
 
 
@@ -77,7 +78,7 @@ class NodeSpec:
     name: str
     children: dict[str, "FieldSpec | NodeSpec"]
     is_list: bool = False
-    is_keyed: bool = False  # items are named by their key instead of <name>, only <interfaces>
+    is_keyed: bool = False  # items are named by the interface instead of <name>
     volatile: bool = False
 
 
@@ -125,8 +126,13 @@ def _parse_constraints(element: etree._Element) -> Iterator[Constraint]:
             message=(item.findtext("ValidationMessage") or "").strip(),
             fields=tuple(fields),
             check=item.findtext("check") or "",
+            operator=item.findtext("operator") or "",
             ignore_case=item.findtext("caseInsensitive") == "Y",
         )
+
+
+# BaseModel.php calls the PHP method set<tag>(), whose name is case insensitive
+_SPELLING = {"Type": "type", "Filters": "filters", "NetmaskAllowed": "NetMaskAllowed"}
 
 
 def _parse_node(element: etree._Element, module: str) -> dict[str, FieldSpec | NodeSpec]:
@@ -153,7 +159,7 @@ def _parse_node(element: etree._Element, module: str) -> dict[str, FieldSpec | N
             type=kind.replace(".\\", f"{module}."),
             module=module,
             props={
-                str(prop.tag): _parse_option(prop)
+                _SPELLING.get(str(prop.tag), str(prop.tag)): _parse_option(prop)
                 for prop in child
                 if isinstance(prop.tag, str) and prop.tag != "Constraints"
             },

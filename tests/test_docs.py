@@ -57,8 +57,8 @@ def test_links_work(path: Path) -> None:
 @pytest.mark.parametrize("path", [path for path in WRITTEN if path != REFERENCE], ids=_name)
 def test_only_documentation_addresses(path: Path) -> None:
     allowed = (
-        r"0\.0\.0\.0|127\.|192\.0\.2\.|198\.51\.100\.|203\.0\.113\.|255\."
-        r"|10\.0\.0\.0/8|100\.64\.0\.0/10|169\.254\.0\.0/16|172\.16\.0\.0/12|192\.168\.|9\.9\.9\.9"
+        r"0\.0\.0\.[01]|127\.|192\.0\.[02]\.|198\.1[89]\.|198\.51\.100\.|203\.0\.113\.|255\."
+        r"|10\.0\.0\.0/8|100\.64\.|169\.254\.0\.0/16|172\.16\.0\.0/12|192\.168\.|9\.9\.9\.9"
     )
     found = re.findall(r"(?<![\d.])\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}(?:/\d+)?", path.read_text())
     assert [address for address in found if not re.match(allowed, address)] == []
