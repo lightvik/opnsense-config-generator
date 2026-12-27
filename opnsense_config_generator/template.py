@@ -21,6 +21,7 @@ def render_template(path: Path) -> str:
         return yaml.safe_load(Path(name).read_text(encoding="utf-8"))
 
     environment.globals.update(env=os.environ, load_yaml=load_yaml)
+    environment.filters["tojson"] = _tojson
     try:
         return environment.get_template(path.name).render()
     except jinja2.TemplateNotFound as error:
@@ -31,6 +32,14 @@ def render_template(path: Path) -> str:
         raise ConfigError([Issue((), f"{where}: {error}")]) from error
     except OSError as error:
         raise ConfigError([Issue((), f"{path.name}: {error}")]) from error
+
+
+@jinja2.pass_eval_context
+def _tojson(context: jinja2.nodes.EvalContext, value: object, indent: int | None = None) -> str:
+    """The original raises a TypeError for undefined variables, which hides their name."""
+    if isinstance(value, jinja2.Undefined):
+        str(value)  # StrictUndefined raises UndefinedError
+    return jinja2.filters.do_tojson(context, value, indent)
 
 
 def _template_line(error: BaseException, name: str) -> int | None:

@@ -56,6 +56,7 @@ def test_template_functions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     ("text", "message"),
     [
         ("\n{{ env.MISSING_VARIABLE }}", "config.yaml.j2:2: 'os._Environ object' has no attribute"),
+        ("\n{{ env.MISSING_VARIABLE | tojson }}", "config.yaml.j2:2: 'os._Environ object' has no"),
         ("\n\n{% if %}", "config.yaml.j2:3: "),
         ("{{ load_yaml('missing.yaml') }}", "missing.yaml"),
     ],
