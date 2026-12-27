@@ -4,6 +4,9 @@
 поправить. Генератор сам находит всё, что изменилось: на каждый старый ключ он выводит ошибку с
 подсказкой, например `system.dnsserver: unknown key, renamed to 'dns_servers', a list`.
 
+**Чтобы остаться на 1.x**, замените `latest` на последний образ этой ветки. Он рассчитан на OPNsense
+26.1.6: `ghcr.io/lightvik/opnsense-config-generator:opnsense-26.1.6_v1.1.6`.
+
 Порядок действий:
 
 1. Запустите `opnsense-config-generator render` на старом шаблоне и исправляйте ошибки по списку.
